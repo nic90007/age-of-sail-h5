@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大航海纪元：蔚蓝星海 · 15–20世纪地理大发现</title>
+  <meta name="description" content="向经典《大航海时代》致敬的唯美写实风格网页航海 RPG 游戏。融合 NASA 卫星实景地球、Google 地图坐标参考与多层次港口全景，体验自由探索、全球贸易、拟真舰船改装与舰队海战。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c192c'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23d4af37' stroke-width='1.8'/%3E%3Cpolygon points='16,4 19,14 28,16 19,18 16,28 13,18 4,16 13,14' fill='%23f2d27a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./tailwind.css" />
+  <style>
+    :root {
+      --navy-deep: #071221;
+      --navy-panel: rgba(10, 23, 41, 0.86);
+      --navy-soft: rgba(15, 33, 58, 0.78);
+      --brass: #d4af5f;
+      --brass-bright: #f2d588;
+      --brass-dim: rgba(212, 175, 95, 0.34);
+      --ivory: #f6f1e4;
+      --ivory-muted: #c6bfa9;
+      --emerald: #44b887;
+      --crimson: #d95a54;
+      --sea-cyan: #57c1e8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--ivory);
+      font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-serif-title {
+      font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
+      letter-spacing: 0.06em;
+    }
+
+    .font-num {
+      font-family: 'SF Mono', 'Courier New', ui-monospace, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Neoclassical Brass & Deep Navy Glass Surfaces */
+    .glass-brass {
+      background: linear-gradient(160deg, rgba(13, 29, 51, 0.90) 0%, rgba(8, 19, 35, 0.92) 100%);
+      border: 1px solid var(--brass-dim);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(242, 213, 136, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, rgba(212, 175, 95, 0.22) 0%, rgba(160, 121, 46, 0.16) 100%);
+      border: 1px solid rgba(212, 175, 95, 0.55);
+      color: var(--ivory);
+      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-brass:hover:not(:disabled) {
+      filter: brightness(1.16);
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(242, 213, 136, 0.30) 0%, rgba(196, 150, 56, 0.24) 100%);
+    }
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-brass:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-gold-solid {
+      background: linear-gradient(180deg, #ecd07b 0%, #c09134 100%);
+      border: 1px solid #fae8ad;
+      color: #1c1405;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(212, 175, 95, 0.28), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .btn-gold-solid:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-navy {
+      background: linear-gradient(180deg, rgba(28, 56, 92, 0.85) 0%, rgba(14, 30, 52, 0.90) 100%);
+      border: 1px solid rgba(130, 176, 224, 0.32);
+      color: #e9f2fb;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-navy:hover:not(:disabled) {
+      border-color: var(--sea-cyan);
+      filter: brightness(1.15);
+    }
+    .btn-navy:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #c94e48 0%, #8f2d28 100%);
+      border: 1px solid #f0958e;
+      color: #fff6f5;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-crimson:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn-crimson:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.45); }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #3ea87b 0%, #247252 100%);
+      border: 1px solid #8ce3be;
+      color: #f0fff8;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn-emerald:disabled { opacity: 0.40; cursor: not-allowed; filter: grayscale(0.45); }
+
+    /* Subtle antique scrollbars */
+    .sail-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .sail-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.22); border-radius: 3px; }
+    .sail-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 95, 0.42); border-radius: 3px; }
+
+    /* Port Panorama Cinematic Animations */
+    @keyframes kenBurns {
+      0% { transform: scale(1.0) translate3d(0, 0, 0); }
+      50% { transform: scale(1.06) translate3d(-1.2%, -0.8%, 0); }
+      100% { transform: scale(1.0) translate3d(0, 0, 0); }
+    }
+    .port-bg-anim {
+      animation: kenBurns 32s ease-in-out infinite;
+    }
+    @keyframes waterShimmer {
+      0%, 100% { opacity: 0.22; }
+      50% { opacity: 0.42; }
+    }
+    .water-glint {
+      animation: waterShimmer 6s ease-in-out infinite;
+    }
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes toastAnim {
+      0% { opacity: 0; transform: translate(-50%, 12px); }
+      12% { opacity: 1; transform: translate(-50%, 0); }
+      82% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -14px); }
+    }
+    .toast-pill {
+      animation: toastAnim 3.1s ease forwards;
+    }
+
+    /* Antique compass SVG slow idle spin */
+    .compass-needle {
+      transition: transform 0.25s ease-out;
+    }
+    /* Map chart filter mode */
+    .map-parchment {
+      filter: sepia(0.38) contrast(1.05) saturate(0.86) brightness(0.96);
+    }
+  </style>
+</head>
+<body class="select-none">
+
+  <!-- ==================== GLOBAL FULL-BLEED APP CONTAINER ==================== -->
+  <div id="app" class="relative w-screen h-[100dvh] overflow-hidden bg-[#06101e]">
+
+    <!-- 1. WORLD EXPLORATION LAYER (NASA Satellite Map + Multi-Zoom Nautical Chart) -->
+    <canvas id="worldCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+    <!-- Atmospheric Vignette -->
+    <div class="pointer-events-none fixed inset-0" style="box-shadow: inset 0 0 110px rgba(3, 9, 18, 0.72);"></div>
+
+    <!-- 2. TOP COMMAND HUD -->
+    <header class="fixed top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <!-- Left: Brand, Era & Date -->
+      <div class="glass-brass pointer-events-auto rounded-xl px-3 py-1.5 flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-7 h-7 shrink-0" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" fill="rgba(212,175,95,0.12)" stroke="#d4af5f" stroke-width="1.4"/>
+            <polygon points="18,4 21,15 32,18 21,21 18,32 15,21 4,18 15,15" fill="#f2d588"/>
+            <circle cx="18" cy="18" r="2.6" fill="#0d1d33"/>
+          </svg>
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <span class="font-serif-title font-bold text-sm sm:text-base text-[#f6f1e4]">大航海纪元</span>
+              <span id="eraBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-300/50 text-amber-200 font-bold">地理大发现</span>
+            </div>
+            <div id="dateDisplay" class="font-num text-[11px] text-[#c6bfa9]">1498年 03月 12日 · 里斯本外海</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Resources Telemetry -->
+      <div class="glass-brass pointer-events-auto rounded-xl px-3 py-1.5 flex items-center gap-3 sm:gap-4 text-xs">
+        <div class="flex items-center gap-1" title="杜卡特金币">
+          <span class="text-amber-300">◈</span>
+          <span id="hudGold" class="font-num font-bold text-amber-200">3,200</span>
+        </div>
+        <div class="flex items-center gap-1" title="航海声望">
+          <span class="text-sky-300">✦</span>
+          <span id="hudFame" class="font-num font-bold text-sky-200">120</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1" title="食物与淡水续航天数">
+          <span class="text-emerald-300">⚓</span>
+          <span id="hudSupplies" class="font-num font-bold text-emerald-200">45天</span>
+        </div>
+        <div class="hidden md:flex items-center gap-1" title="水手与舰队耐久">
+          <span class="text-rose-300">🛡</span>
+          <span id="hudFleetHp" class="font-num font-bold text-rose-200">180/180</span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1" title="当前经纬度（可一键在 Google 地图中查看）">
+          <span class="text-[#d4af5f]">⊕</span>
+          <span id="hudCoords" class="font-num text-[#d8d0bc]">38.7°N 9.1°W</span>
+        </div>
+      </div>
+
+      <!-- Right: Quick System Controls -->
+      <div class="glass-brass pointer-events-auto rounded-xl px-2 py-1 flex items-center gap-1.5">
+        <button id="btnQuickFleet" type="button" class="btn-brass px-2.5 py-1 rounded-lg text-xs font-bold">舰队</button>
+        <button id="btnQuickLog" type="button" class="btn-brass px-2.5 py-1 rounded-lg text-xs font-bold relative">
+          日志
+          <span id="logBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        </button>
+        <button id="btnQuickRewards" type="button" class="btn-brass btn-gold-solid px-2.5 py-1 rounded-lg text-xs relative">
+          奖励
+          <span id="rewardBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center font-bold">1</span>
+        </button>
+        <button id="btnAudio" type="button" class="btn-navy px-2 py-1 rounded-lg text-xs" title="海浪与音效开关">♫</button>
+      </div>
+    </header>
+
+    <!-- 3. BOTTOM-LEFT: MAP LAYER, ZOOM & COMPASS INSTRUMENT -->
+    <div id="mapControls" class="fixed bottom-3 left-3 z-20 flex flex-col gap-2 pointer-events-none">
+      <!-- Compass & Wind Rose Instrument -->
+      <div class="glass-brass pointer-events-auto rounded-2xl p-2.5 flex items-center gap-3">
+        <div class="relative w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-[#d4af5f]/50 bg-[#081526]/90">
+          <span class="absolute top-0.5 text-[9px] font-bold text-[#f2d588]">N</span>
+          <span class="absolute bottom-0.5 text-[9px] text-[#a69f8a]">S</span>
+          <span class="absolute left-1 text-[9px] text-[#a69f8a]">W</span>
+          <span class="absolute right-1 text-[9px] text-[#a69f8a]">E</span>
+          <svg id="windNeedle" class="compass-needle w-7 h-7" viewBox="0 0 32 32">
+            <polygon points="16,3 19,16 16,14 13,16" fill="#57c1e8"/>
+            <polygon points="16,29 19,16 16,18 13,16" fill="#d4af5f"/>
+          </svg>
+        </div>
+        <div class="text-xs leading-snug pr-1">
+          <div class="text-[#c6bfa9]">航速 · 风况</div>
+          <div id="hudSpeed" class="font-num font-bold text-sm text-[#f2d588]">0.0 节</div>
+          <div id="hudWind" class="font-num text-[11px] text-sky-300">东北信风 14节</div>
+        </div>
+      </div>
+
+      <!-- Zoom & Layer Switcher -->
+      <div class="glass-brass pointer-events-auto rounded-xl p-1.5 flex items-center gap-1 text-xs">
+        <button id="btnZoomOut" type="button" class="btn-navy w-7 h-7 rounded-lg font-bold" title="缩小至航天轨道视图">−</button>
+        <span id="zoomLabel" class="font-num px-1.5 text-[11px] text-[#f2d588]">1.5×</span>
+        <button id="btnZoomIn" type="button" class="btn-navy w-7 h-7 rounded-lg font-bold" title="放大至区域海图">＋</button>
+        <span class="w-px h-4 bg-white/15 mx-0.5"></span>
+        <button id="btnLayerMode" type="button" class="btn-brass px-2 py-1 rounded-lg text-[11px] font-bold" title="切换 NASA 卫星 / 实况瓦片 / 古典海图">NASA卫星</button>
+        <button id="btnCenterShip" type="button" class="btn-navy px-2 py-1 rounded-lg text-[11px]" title="镜头回到旗舰">定位</button>
+        <a id="linkGoogleMaps" href="https://www.google.com/maps/@38.72,-9.14,7z/data=!3m1!1e3" target="_blank" rel="noopener noreferrer" class="btn-navy px-2 py-1 rounded-lg text-[11px] text-sky-300" title="在 Google 卫星地图查看当前真实海域">G地图↗</a>
+      </div>
+    </div>
+
+    <!-- 4. BOTTOM-RIGHT: QUICK SAIL ACTION / SELECTED PORT CARD -->
+    <div id="rightDock" class="fixed bottom-[126px] md:bottom-3 right-3 z-20 flex flex-col items-end gap-2 max-w-[300px] w-[calc(100vw-24px)] sm:w-auto pointer-events-none">
+      <!-- Autopilot status badge -->
+      <div id="autopilotPill" class="hidden glass-brass pointer-events-auto rounded-full px-3 py-1 text-xs flex items-center gap-2 border-emerald-400/50">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="autopilotText" class="text-emerald-200 font-bold">正航向 里斯本</span>
+        <button id="btnCancelAuto" type="button" class="text-amber-200 underline ml-1 cursor-pointer">停航</button>
+      </div>
+
+      <!-- Selected Port Mini Card -->
+      <div id="portCard" class="hidden glass-brass pointer-events-auto rounded-2xl p-3 w-full sm:w-[290px] animate-in">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="pcCultureTag" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">欧洲</span>
+              <span id="pcDiscoveredTag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">已发现</span>
+            </div>
+            <h3 id="pcName" class="font-serif-title text-lg font-bold text-[#f6f1e4] mt-0.5">里斯本</h3>
+            <p id="pcSub" class="text-[11px] text-[#c6bfa9]">葡萄牙王国 · 大航海起点</p>
+          </div>
+          <button id="btnClosePortCard" type="button" class="text-xs text-[#c6bfa9] hover:text-white px-1 cursor-pointer">✕</button>
+        </div>
+        <div id="pcSpec" class="mt-2 text-[11px] text-amber-200/90 bg-black/30 rounded-lg px-2 py-1.5 border border-white/10">
+          特产：葡萄酒、橄榄油 · 发展度 Lv.4
+        </div>
+        <div class="mt-2.5 flex gap-1.5">
+          <button id="btnPortAction" type="button" class="btn-brass btn-gold-solid flex-1 py-1.5 rounded-lg text-xs">进入港口</button>
+          <a id="pcGmapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn-navy px-2.5 py-1.5 rounded-lg text-xs flex items-center">实景↗</a>
+        </div>
+      </div>
+
+      <!-- Dock at nearest port quick button -->
+      <button id="btnDockNearest" type="button" class="hidden glass-brass pointer-events-auto btn-gold-solid px-4 py-2 rounded-xl text-xs font-bold shadow-xl">
+        ⚓ 靠港进入 里斯本
+      </button>
+
+      <!-- Hint Pill (desktop only to keep mobile HUD spotless) -->
+      <div id="seaHint" class="hidden md:block glass-brass pointer-events-auto rounded-lg px-2.5 py-1 text-[11px] text-[#c6bfa9]">
+        点击任意港口启航 · 拖动海图漫游 · 滚轮缩放
+      </div>
+    </div>
+
+    <!-- 5. START / TITLE SCREEN OVERLAY -->
+    <div id="titleOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#040a14]/70 backdrop-blur-[3px]">
+      <div class="relative w-full max-w-[680px] rounded-3xl overflow-hidden border border-[#d4af5f]/60 shadow-2xl">
+        <img src="./assets/port_europe.jpg" alt="大航海港口黄昏" class="w-full h-[460px] sm:h-[440px] object-cover brightness-[0.58]" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#061121] via-[#061121]/55 to-[#061121]/30 flex flex-col items-center justify-center text-center p-5 sm:p-8">
+          <div class="px-3 py-1 rounded-full bg-[#d4af5f]/20 border border-[#d4af5f]/70 text-[#f2d588] text-xs font-bold tracking-widest mb-3">
+            15–20 世纪 · 地理大发现 · 致敬《大航海时代》
+          </div>
+          <h1 class="font-serif-title text-3xl sm:text-5xl font-bold text-[#faf4e4] drop-shadow-lg mb-2">
+            大航海纪元
+          </h1>
+          <p class="font-serif-title text-sm sm:text-base text-[#f2d588] tracking-[0.25em] mb-4">
+            蔚蓝星海 · UNCHARTED HORIZONS
+          </p>
+          <p class="text-xs sm:text-sm text-[#e0d8c4]/90 max-w-[490px] leading-relaxed mb-5">
+            融合 <strong>NASA 蓝弹珠卫星地球</strong>、<strong>Google 地图真实坐标</strong> 与多文明港口全景渲染。自由探索 31 座历史名港、倒买倒卖全球特产、拟真改装 15–20 世纪经典战舰、指挥舷侧齐射舰队海战！
+          </p>
+
+          <!-- Choose Starting Captain Origin -->
+          <div class="grid grid-cols-3 gap-2 w-full max-w-[500px] mb-5 text-left">
+            <button type="button" data-origin="portugal" class="origin-btn glass-brass rounded-xl p-2.5 border-2 border-[#f2d588] cursor-pointer transition hover:brightness-110">
+              <div class="text-xs font-bold text-[#f2d588]">航海探险家</div>
+              <div class="text-[11px] text-[#d6ceba] mt-0.5">起航：里斯本 · 探索+25%</div>
+            </button>
+            <button type="button" data-origin="venice" class="origin-btn glass-brass rounded-xl p-2.5 border-2 border-transparent cursor-pointer transition hover:brightness-110">
+              <div class="text-xs font-bold text-emerald-300">大商会巨贾</div>
+              <div class="text-[11px] text-[#d6ceba] mt-0.5">起航：威尼斯 · 金币+1500</div>
+            </button>
+            <button type="button" data-origin="ming" class="origin-btn glass-brass rounded-xl p-2.5 border-2 border-transparent cursor-pointer transition hover:brightness-110">
+              <div class="text-xs font-bold text-sky-300">东方宝船督造</div>
+              <div class="text-[11px] text-[#d6ceba] mt-0.5">起航：泉州 · 火力+20%</div>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="btnStartGame" type="button" class="btn-brass btn-gold-solid px-8 py-3 rounded-xl text-sm sm:text-base tracking-widest">
+              扬帆启航
+            </button>
+            <button id="btnContinueGame" type="button" class="hidden btn-navy px-6 py-3 rounded-xl text-sm font-bold">
+              继续航行档案
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. MULTI-ERA PORT CITY PANORAMA VIEW -->
+    <div id="portView" class="hidden fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#06101e]">
+      <!-- Animated Photorealistic Port Panorama Background -->
+      <div class="relative h-[42vh] sm:h-[44vh] min-h-[210px] w-full overflow-hidden border-b border-[#d4af5f]/50 shrink-0">
+        <img id="portBgImg" src="./assets/port_europe.jpg" alt="港口全景" class="port-bg-anim w-full h-full object-cover" />
+        <div class="water-glint pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#f2d588]/20 via-transparent to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#071324] via-transparent to-[#071324]/55"></div>
+
+        <!-- Port Top Overlay Info -->
+        <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="glass-brass rounded-xl px-3.5 py-2 flex items-center gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="portTitle" class="font-serif-title text-xl sm:text-2xl font-bold text-[#faf4e4]">里斯本</h2>
+                <span id="portEraTag" class="text-[11px] px-2 py-0.5 rounded bg-amber-400/20 border border-amber-300/60 text-amber-200 font-bold">15世纪港</span>
+                <span id="portDevTag" class="text-[11px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-bold">繁华 Lv.3</span>
+              </div>
+              <p id="portSubtitle" class="text-xs text-[#d6ceba] mt-0.5">葡萄牙王国 · 欧洲西端的大发现之门</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="glass-brass rounded-xl px-3 py-1.5 text-xs font-num font-bold text-amber-200">
+              ◈ <span id="portGold">3,200</span>
+            </div>
+            <a id="portGmapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn-navy px-3 py-1.5 rounded-xl text-xs">
+              Google 卫星↗
+            </a>
+            <button id="btnSetSail" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-xl text-xs sm:text-sm">
+              ⚓ 启航出海
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Floating Building Tabs at Port Waterfront -->
+        <nav class="absolute bottom-2.5 left-3 right-3 flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-ptab="market" class="port-tab btn-brass btn-gold-solid px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">交易所 · 贸易</button>
+          <button type="button" data-ptab="shipyard" class="port-tab btn-brass px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">造船厂 · 改装</button>
+          <button type="button" data-ptab="tavern" class="port-tab btn-brass px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">酒馆 · 招募</button>
+          <button type="button" data-ptab="guild" class="port-tab btn-brass px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">探险公会 · 发现</button>
+          <button type="button" data-ptab="governor" class="port-tab btn-brass px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">总督府 · 委托</button>
+          <button type="button" data-ptab="supply" class="port-tab btn-brass px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap">补给 · 道具坊</button>
+        </nav>
+      </div>
+
+      <!-- Lower Port Facility Panel -->
+      <div id="portPanelBody" class="flex-1 overflow-y-auto sail-scroll p-3 sm:p-4 bg-gradient-to-b from-[#071324] to-[#050c18]">
+        <div id="portTabContent" class="max-w-[1040px] mx-auto animate-in"></div>
+      </div>
+    </div>
+
+    <!-- 7. REAL-TIME TACTICAL FLEET SEA BATTLE VIEW -->
+    <div id="battleView" class="hidden fixed inset-0 z-30 flex flex-col bg-[#041222]">
+      <canvas id="battleCanvas" class="w-full h-full block"></canvas>
+
+      <!-- Battle Top HUD -->
+      <div class="fixed top-2.5 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="glass-brass rounded-xl px-3 py-1.5 text-xs min-w-[200px]">
+          <div class="flex justify-between font-bold text-sky-200 mb-1">
+            <span id="btPlayerName">我方旗舰</span>
+            <span id="btPlayerHpText" class="font-num">180/180</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden"><div id="btPlayerHpBar" class="h-full bg-emerald-400 transition-all" style="width:100%"></div></div>
+        </div>
+
+        <div class="glass-brass rounded-xl px-3 py-1 text-center text-xs">
+          <div class="font-serif-title font-bold text-[#f2d588]" id="btTitle">舰队海战 · 遭遇海盗</div>
+          <div class="font-num text-[11px] text-sky-300" id="btWindInfo">风向：东北 · 射程内自动测距</div>
+        </div>
+
+        <div class="glass-brass rounded-xl px-3 py-1.5 text-xs min-w-[200px]">
+          <div class="flex justify-between font-bold text-rose-200 mb-1">
+            <span id="btEnemyName">敌方舰队</span>
+            <span id="btEnemyHpText" class="font-num">160/160</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden"><div id="btEnemyHpBar" class="h-full bg-rose-500 transition-all" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <!-- Battle Bottom Tactical Bar -->
+      <div class="fixed bottom-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2">
+        <!-- Steering & Sail Speed Controls -->
+        <div class="glass-brass rounded-xl p-1.5 flex items-center gap-1.5 text-xs">
+          <button id="btTurnL" type="button" class="btn-navy px-3 py-2 rounded-lg font-bold">↺ 左舵</button>
+          <button id="btSpeedUp" type="button" class="btn-navy px-2.5 py-2 rounded-lg">▲ 全帆</button>
+          <button id="btTurnR" type="button" class="btn-navy px-3 py-2 rounded-lg font-bold">↻ 右舵</button>
+        </div>
+
+        <!-- Ammo Selector -->
+        <div class="glass-brass rounded-xl p-1.5 flex items-center gap-1 text-xs">
+          <button type="button" data-ammo="round" class="ammo-btn btn-brass btn-gold-solid px-2.5 py-1.5 rounded-lg">圆弹</button>
+          <button type="button" data-ammo="chain" class="ammo-btn btn-navy px-2.5 py-1.5 rounded-lg">链弹</button>
+          <button type="button" data-ammo="grape" class="ammo-btn btn-navy px-2.5 py-1.5 rounded-lg">葡萄弹</button>
+          <button type="button" data-ammo="fire" class="ammo-btn btn-navy px-2.5 py-1.5 rounded-lg">希腊火</button>
+        </div>
+
+        <!-- Fire Broadsides & Special -->
+        <div class="glass-brass rounded-xl p-1.5 flex items-center gap-1.5 text-xs">
+          <button id="btFirePort" type="button" class="btn-crimson px-3 py-2 rounded-lg">左舷齐射 [Q]</button>
+          <button id="btFireStar" type="button" class="btn-crimson px-3 py-2 rounded-lg">右舷齐射 [E]</button>
+          <button id="btBoard" type="button" class="btn-brass px-2.5 py-2 rounded-lg font-bold">接舷</button>
+          <button id="btRepair" type="button" class="btn-emerald px-2.5 py-2 rounded-lg">抢修</button>
+          <button id="btFlee" type="button" class="btn-navy px-2.5 py-2 rounded-lg">撤退</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. GENERIC MODALS (FLEET / LOG / REWARDS / BATTLE RESULT) -->
+    <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-black/72 backdrop-blur-[3px] flex items-center justify-center p-3">
+      <div class="glass-brass w-full max-w-[700px] max-h-[86vh] rounded-2xl p-4 flex flex-col animate-in">
+        <div class="flex items-center justify-between pb-2.5 border-b border-[#d4af5f]/30">
+          <h3 id="modalTitle" class="font-serif-title text-lg font-bold text-[#f2d588]">舰队编成</h3>
+          <button id="btnCloseModal" type="button" class="btn-navy px-3 py-1 rounded-lg text-xs font-bold">关闭</button>
+        </div>
+        <div id="modalBody" class="flex-1 overflow-y-auto sail-scroll pt-3 pr-1 space-y-2.5 text-xs sm:text-sm"></div>
+      </div>
+    </div>
+
+    <!-- 9. FLOATING TOAST LAYER -->
+    <div id="toastLayer" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-1.5"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ==========================================================================
+         1. HISTORICAL WORLD DATA (15th–20th CENTURY): ERAS, 31 PORTS, GOODS,
+            8 REALISTIC SHIPS, REFIT PARTS, OFFICERS, ITEMS, WONDERS & MEDALS
+         ========================================================================== */
+      const SAVE_KEY = 'uncharted_horizons_save_v1';
+
+      const ERAS = [
+        { id: 1, name: '地理大发现', years: '1492–1580', minFame: 0, startYear: 1498, modernPorts: false },
+        { id: 2, name: '黄金商路霸权', years: '1581–1699', minFame: 600, startYear: 1595, modernPorts: false },
+        { id: 3, name: '启蒙星海远征', years: '1700–1815', minFame: 1500, startYear: 1720, modernPorts: false },
+        { id: 4, name: '蒸汽与铁甲时代', years: '1816–1899', minFame: 2800, startYear: 1852, modernPorts: true },
+        { id: 5, name: '环球现代舰队', years: '1900–1940', minFame: 4600, startYear: 1906, modernPorts: true }
+      ];
+
+      // 31 Real Historical Ports precisely calibrated to NASA Blue Marble equirectangular world_map.jpg
+      // nx, ny in [0..1]; region selects cultural panorama; lat/lon used for Google Maps deep links!
+      const PORTS = [
+        // Europe & Mediterranean
+        { id: 'lisbon', name: '里斯本', sub: '葡萄牙王国 · 大发现起点', nx: 0.478, ny: 0.312, lat: 38.72, lon: -9.14, region: 'europe', culture: '欧洲', dev: 4, specialties: ['wine', 'olive'], cheap: ['wine', 'olive'], high: ['pepper', 'silk', 'porcelain', 'tea'] },
+        { id: 'seville', name: '塞维利亚', sub: '西班牙帝国 · 美洲宝船母港', nx: 0.487, ny: 0.326, lat: 37.39, lon: -5.99, region: 'europe', culture: '欧洲', dev: 4, specialties: ['olive', 'cloth'], cheap: ['olive', 'wine'], high: ['silver', 'cocoa', 'gold_ore'] },
+        { id: 'london', name: '伦敦', sub: '不列颠 · 泰晤士河贸易中心', nx: 0.500, ny: 0.244, lat: 51.50, lon: -0.12, region: 'europe', culture: '欧洲', dev: 4, specialties: ['cloth', 'watch'], cheap: ['cloth', 'iron'], high: ['tea', 'silk', 'nutmeg', 'pepper'] },
+        { id: 'amsterdam', name: '阿姆斯特丹', sub: '低地联盟 · 全球交易所', nx: 0.514, ny: 0.238, lat: 52.37, lon: 4.90, region: 'europe', culture: '欧洲', dev: 5, specialties: ['glass', 'watch', 'cloth'], cheap: ['cloth', 'glass'], high: ['nutmeg', 'coffee', 'porcelain'] },
+        { id: 'venice', name: '威尼斯', sub: '亚得里亚海明珠 · 玻璃艺术', nx: 0.533, ny: 0.281, lat: 45.44, lon: 12.32, region: 'europe', culture: '地中海', dev: 4, specialties: ['glass', 'wine'], cheap: ['glass', 'wine'], high: ['silk', 'incense', 'pepper', 'porcelain'] },
+        { id: 'istanbul', name: '伊斯坦布尔', sub: '奥斯曼帝国 · 东西交汇之门', nx: 0.576, ny: 0.304, lat: 41.01, lon: 28.98, region: 'arabia', culture: '西亚', dev: 4, specialties: ['carpet', 'incense'], cheap: ['carpet', 'olive'], high: ['porcelain', 'tea', 'silver'] },
+        { id: 'alexandria', name: '亚历山大港', sub: '尼罗河三角洲 · 古老灯塔港', nx: 0.579, ny: 0.354, lat: 31.20, lon: 29.92, region: 'arabia', culture: '西亚', dev: 3, specialties: ['incense', 'carpet'], cheap: ['incense'], high: ['glass', 'cloth', 'silk'] },
+
+        // Africa & Arabia
+        { id: 'dakar', name: '佛得角', sub: '大西洋西非前哨 · 补给良港', nx: 0.453, ny: 0.436, lat: 14.72, lon: -17.47, region: 'tropical', culture: '非洲', dev: 2, specialties: ['ivory', 'gold_ore'], cheap: ['ivory'], high: ['cloth', 'wine', 'iron'] },
+        { id: 'elmina', name: '埃尔米纳', sub: '黄金海岸 · 象牙与金砂要塞', nx: 0.502, ny: 0.487, lat: 5.08, lon: -1.35, region: 'tropical', culture: '非洲', dev: 2, specialties: ['gold_ore', 'ivory'], cheap: ['gold_ore', 'ivory'], high: ['glass', 'cloth', 'wine'] },
+        { id: 'capetown', name: '好望角', sub: '两大洋交界 · 远航补给站', nx: 0.548, ny: 0.706, lat: -33.92, lon: 18.42, region: 'tropical', culture: '非洲', dev: 3, specialties: ['wine', 'iron'], cheap: ['iron', 'ivory'], high: ['tea', 'silk', 'watch'] },
+        { id: 'zanzibar', name: '桑给巴尔', sub: '东非丁香岛 · 印度洋季风港', nx: 0.606, ny: 0.562, lat: -6.16, lon: 39.20, region: 'arabia', culture: '非洲', dev: 2, specialties: ['ivory', 'cinnamon'], cheap: ['ivory'], high: ['porcelain', 'cloth', 'glass'] },
+        { id: 'aden', name: '亚丁港', sub: '红海咽喉 · 咖啡与乳香名港', nx: 0.619, ny: 0.448, lat: 12.78, lon: 45.03, region: 'arabia', culture: '西亚', dev: 3, specialties: ['coffee', 'incense'], cheap: ['coffee', 'incense'], high: ['silver', 'cloth', 'porcelain'] },
+        { id: 'hormuz', name: '霍尔木兹', sub: '波斯湾明珠 · 珍珠与地毯', nx: 0.654, ny: 0.382, lat: 27.09, lon: 56.45, region: 'arabia', culture: '西亚', dev: 3, specialties: ['carpet', 'incense'], cheap: ['carpet'], high: ['tea', 'silk', 'watch'] },
+
+        // India & SE Asia
+        { id: 'goa', name: '果阿', sub: '印度西岸 · 香料贸易总督府', nx: 0.703, ny: 0.440, lat: 15.49, lon: 73.83, region: 'arabia', culture: '印度', dev: 3, specialties: ['pepper', 'cinnamon'], cheap: ['pepper'], high: ['glass', 'wine', 'silver'] },
+        { id: 'calicut', name: '卡利卡特', sub: '胡椒之都 · 达伽马登陆地', nx: 0.710, ny: 0.474, lat: 11.26, lon: 75.78, region: 'arabia', culture: '印度', dev: 4, specialties: ['pepper', 'cinnamon', 'coffee'], cheap: ['pepper', 'cinnamon'], high: ['gold_ore', 'silver', 'watch'] },
+        { id: 'malacca', name: '马六甲', sub: '黄金海峡 · 东西航道咽喉', nx: 0.783, ny: 0.513, lat: 2.19, lon: 102.25, region: 'tropical', culture: '南洋', dev: 4, specialties: ['nutmeg', 'pepper'], cheap: ['pepper'], high: ['porcelain', 'silk', 'iron'] },
+        { id: 'batavia', name: '巴达维亚', sub: '爪哇群岛 · 东印度香料枢纽', nx: 0.799, ny: 0.556, lat: -6.12, lon: 106.82, region: 'tropical', culture: '南洋', dev: 3, specialties: ['coffee', 'nutmeg', 'pepper'], cheap: ['coffee', 'nutmeg'], high: ['cloth', 'glass', 'wine'] },
+        { id: 'ambon', name: '安汶香料岛', sub: '摩鹿加群岛 · 极品肉豆蔻', nx: 0.854, ny: 0.541, lat: -3.70, lon: 128.18, region: 'tropical', culture: '南洋', dev: 2, specialties: ['nutmeg', 'cinnamon'], cheap: ['nutmeg', 'cinnamon'], high: ['silver', 'cloth', 'iron'] },
+        { id: 'manila', name: '马尼拉', sub: '太平洋大帆船贸易中转港', nx: 0.836, ny: 0.446, lat: 14.60, lon: 120.98, region: 'tropical', culture: '南洋', dev: 3, specialties: ['tobacco', 'cinnamon'], cheap: ['tobacco'], high: ['silver', 'silk', 'porcelain'] },
+
+        // East Asia
+        { id: 'macau', name: '澳门', sub: '珠江门户 · 中西海上丝路枢纽', nx: 0.816, ny: 0.402, lat: 22.19, lon: 113.54, region: 'oriental', culture: '东亚', dev: 4, specialties: ['silk', 'porcelain', 'tea'], cheap: ['silk', 'tea'], high: ['silver', 'ivory', 'glass'] },
+        { id: 'quanzhou', name: '泉州', sub: '刺桐古港 · 东方第一大港', nx: 0.829, ny: 0.384, lat: 24.87, lon: 118.68, region: 'oriental', culture: '东亚', dev: 5, specialties: ['porcelain', 'tea', 'silk'], cheap: ['porcelain', 'tea', 'silk'], high: ['incense', 'pepper', 'silver', 'watch'] },
+        { id: 'nagasaki', name: '长崎', sub: '东洋贸易良港 · 精致漆器', nx: 0.861, ny: 0.340, lat: 32.75, lon: 129.88, region: 'oriental', culture: '东亚', dev: 3, specialties: ['lacquer', 'silver'], cheap: ['lacquer'], high: ['silk', 'cloth', 'glass'] },
+        { id: 'yokohama', name: '横滨', sub: '江户湾畔 · 近代蒸汽开埠港', nx: 0.886, ny: 0.328, lat: 35.44, lon: 139.64, region: 'oriental', culture: '东亚', dev: 4, specialties: ['lacquer', 'silk', 'watch'], cheap: ['lacquer'], high: ['iron', 'coffee', 'wine'] },
+
+        // Oceania
+        { id: 'sydney', name: '悉尼', sub: '南方大陆良港 · 杰克逊港湾', nx: 0.916, ny: 0.702, lat: -33.86, lon: 151.21, region: 'modern', culture: '大洋洲', dev: 3, specialties: ['gold_ore', 'iron'], cheap: ['gold_ore', 'iron'], high: ['tea', 'watch', 'wine'] },
+
+        // Americas
+        { id: 'havana', name: '哈瓦那', sub: '加勒比明珠 · 宝藏舰队集结港', nx: 0.268, ny: 0.402, lat: 23.14, lon: -82.36, region: 'tropical', culture: '美洲', dev: 4, specialties: ['tobacco', 'cocoa', 'coffee'], cheap: ['tobacco', 'cocoa'], high: ['wine', 'olive', 'cloth', 'porcelain'] },
+        { id: 'veracruz', name: '韦拉克鲁斯', sub: '新西班牙 · 银矿输出重镇', nx: 0.228, ny: 0.418, lat: 19.17, lon: -96.13, region: 'tropical', culture: '美洲', dev: 3, specialties: ['silver', 'cocoa'], cheap: ['silver', 'cocoa'], high: ['silk', 'porcelain', 'glass'] },
+        { id: 'newyork', name: '纽约', sub: '北美黄金港 · 自由女神外海', nx: 0.292, ny: 0.300, lat: 40.71, lon: -74.01, region: 'modern', culture: '美洲', dev: 5, specialties: ['iron', 'tobacco', 'watch'], cheap: ['iron', 'tobacco'], high: ['tea', 'silk', 'wine', 'porcelain'] },
+        { id: 'rio', name: '里约热内卢', sub: '南美面包山湾 · 热带翡翠港', nx: 0.376, ny: 0.642, lat: -22.91, lon: -43.17, region: 'tropical', culture: '美洲', dev: 3, specialties: ['coffee', 'gold_ore'], cheap: ['coffee'], high: ['wine', 'cloth', 'iron'] },
+        { id: 'lima', name: '利马', sub: '安第斯山麓 · 皇家白银之港', nx: 0.285, ny: 0.578, lat: -12.05, lon: -77.14, region: 'tropical', culture: '美洲', dev: 3, specialties: ['silver', 'cocoa'], cheap: ['silver'], high: ['silk', 'porcelain', 'olive'] },
+        { id: 'magellan', name: '蓬塔阿雷纳斯', sub: '麦哲伦海峡 · 环球远征门户', nx: 0.305, ny: 0.806, lat: -53.16, lon: -70.91, region: 'modern', culture: '美洲', dev: 1, specialties: ['iron'], cheap: ['iron'], high: ['wine', 'cloth', 'tea'] },
+        { id: 'sanfrancisco', name: '旧金山', sub: '金门海峡 · 太平洋淘金热名港', nx: 0.163, ny: 0.322, lat: 37.77, lon: -122.42, region: 'modern', culture: '美洲', dev: 4, specialties: ['gold_ore', 'silver'], cheap: ['gold_ore'], high: ['tea', 'silk', 'lacquer', 'wine'] }
+      ];
+
+      // 16 Iconic Global Trade Goods
+      const GOODS = [
+        { id: 'wine', name: '波尔多红酒', cat: '食饮', base: 68, origin: '欧洲' },
+        { id: 'olive', name: '安达卢西亚橄榄油', cat: '食饮', base: 54, origin: '欧洲' },
+        { id: 'cloth', name: '弗兰德斯呢绒', cat: '织物', base: 112, origin: '欧洲' },
+        { id: 'glass', name: '威尼斯水晶玻璃', cat: '工艺', base: 165, origin: '地中海' },
+        { id: 'carpet', name: '波斯织锦地毯', cat: '织物', base: 190, origin: '西亚' },
+        { id: 'incense', name: '阿拉伯乳香', cat: '香料', base: 175, origin: '西亚' },
+        { id: 'ivory', name: '非洲象牙', cat: '珍宝', base: 240, origin: '非洲' },
+        { id: 'gold_ore', name: '原生砂金', cat: '贵金属', base: 310, origin: '非洲/美洲' },
+        { id: 'pepper', name: '卡利卡特黑胡椒', cat: '香料', base: 145, origin: '印度' },
+        { id: 'cinnamon', name: '锡兰肉桂', cat: '香料', base: 168, origin: '印度/南洋' },
+        { id: 'nutmeg', name: '摩鹿加肉豆蔻', cat: '香料', base: 260, origin: '南洋' },
+        { id: 'silk', name: '江南云锦丝绸', cat: '织物', base: 295, origin: '东亚' },
+        { id: 'porcelain', name: '景德镇青花瓷', cat: '工艺', base: 340, origin: '东亚' },
+        { id: 'tea', name: '武夷正山小种', cat: '食饮', base: 215, origin: '东亚' },
+        { id: 'lacquer', name: '东洋莳绘漆器', cat: '工艺', base: 230, origin: '东亚' },
+        { id: 'silver', name: '波托西白银', cat: '贵金属', base: 280, origin: '美洲' },
+        { id: 'cocoa', name: '皇家可可豆', cat: '食饮', base: 120, origin: '美洲' },
+        { id: 'coffee', name: '摩卡蓝山咖啡', cat: '食饮', base: 138, origin: '西亚/美洲' },
+        { id: 'tobacco', name: '哈瓦那烟叶', cat: '嗜好', base: 130, origin: '美洲' },
+        { id: 'iron', name: '精炼航海钢材', cat: '工业', base: 95, origin: '近代港' },
+        { id: 'watch', name: '瑞士精密天文钟', cat: '工业', base: 390, origin: '近代欧' }
+      ];
+
+      // 8 Historically Accurate Ships (15th → 20th century)
+      const SHIP_TYPES = [
+        { id: 'caravel', name: '卡拉维尔帆船', era: '15世纪', price: 0, hp: 180, cargo: 48, crew: 36, speed: 1.0, guns: 12, turn: 1.25, desc: '轻巧灵动的三角帆探险船，逆风性能出众，最适合初期远航。' },
+        { id: 'carrack', name: '克拉克大帆船', era: '15–16世纪', price: 2400, hp: 280, cargo: 85, crew: 58, speed: 0.96, guns: 22, turn: 0.95, desc: '高耸船首楼与大肚货舱，远洋探索与载货贸易的经典主力。' },
+        { id: 'fluyt', name: '弗吕特远洋商船', era: '17世纪', price: 4800, hp: 310, cargo: 155, crew: 42, speed: 1.08, guns: 18, turn: 0.92, desc: '荷兰海上马车夫代表，巨型货舱搭配极少水手维护成本。' },
+        { id: 'galleon', name: '西班牙盖伦战舰', era: '16–17世纪', price: 6500, hp: 460, cargo: 115, crew: 96, speed: 1.0, guns: 42, turn: 0.88, desc: '双层炮甲板的黄金宝船，兼具厚重装甲与骇人舷侧火力。' },
+        { id: 'frigate', name: '皇家高速护卫舰', era: '18世纪', price: 10500, hp: 560, cargo: 120, crew: 120, speed: 1.28, guns: 54, turn: 1.18, desc: '风帆时代最优雅的海上猎手，极高航速与凌厉齐射兼备。' },
+        { id: 'clipper', name: '极速茶船飞剪', era: '19世纪', price: 14500, hp: 500, cargo: 210, crew: 84, speed: 1.52, guns: 36, turn: 1.32, desc: '修长尖锐的远洋飞剪船，跨洋运茶与丝绸利润惊人。' },
+        { id: 'ironclad', name: '铁甲蒸汽巡洋舰', era: '19世纪末', price: 24000, hp: 880, cargo: 220, crew: 150, speed: 1.62, guns: 76, turn: 1.05, desc: '摆脱风向束缚的钢铁战舰，装甲与线膛舰炮碾压旧时代帆船。' },
+        { id: 'dreadnought', name: '无畏主力战列舰', era: '20世纪', price: 42000, hp: 1400, cargo: 260, crew: 220, speed: 1.75, guns: 115, turn: 0.98, desc: '地理大发现终章的海上霸主，主炮齐射足以撼动整片大洋！' }
+      ];
+
+      // Realistic Ship Refit Modules
+      const REFIT_MODULES = [
+        { key: 'hull', name: '船体装甲', levels: ['橡木船壳', '双层硬木护板', '铜皮包底防蚀', '熟铁装甲带', '克虏伯硬化钢'], cost: [0, 800, 1900, 3800, 7200], bonus: i => `耐久 +${i * 90}` },
+        { key: 'sails', name: '风帆与推进', levels: ['亚麻方帆', '丝绸轻帆', '双层纵横全帆', '辅机蒸汽桨轮', '高压蒸汽涡轮'], cost: [0, 700, 1800, 3600, 6800], bonus: i => `航速 +${i * 12}%` },
+        { key: 'cannons', name: '火炮配置', levels: ['轻型青铜炮', '加农长炮', '重型卡隆炮', '后装线膛舰炮', '双联装主炮塔'], cost: [0, 900, 2200, 4400, 8000], bonus: i => `火力 +${i * 18}%` },
+        { key: 'hold', name: '货舱改造', levels: ['标准木桶舱', '分层防潮舱', '扩大商贸底舱', '钢架集货舱', '远洋巨型仓库'], cost: [0, 650, 1600, 3100, 5800], bonus: i => `载货 +${i * 32}` },
+        { key: 'rudder', name: '舵机与航海仪', levels: ['基础木舵', '滑轮联动舵', '平衡铜舵', '蒸汽液压舵', '陀螺自动稳舵'], cost: [0, 600, 1400, 2800, 5000], bonus: i => `转向与续航 +${i * 10}%` }
+      ];
+
+      // Recruitable Legendary RPG Officers
+      const OFFICERS = [
+        { id: 'cartographer', name: '费尔南多 · 制图师', role: '首席领航员', cost: 1100, desc: '航速 +12%，自动迷雾驱散半径大幅扩大。', buff: '探索速度与视野' },
+        { id: 'merchant', name: '卢卡 · 账房总监', role: '贸易副官', cost: 1400, desc: '全球交易所买入 -8%，卖出 +12% 利润！', buff: '贸易暴利加成' },
+        { id: 'gunner', name: '巴托洛缪 · 炮术长', role: '舰队炮手', cost: 1600, desc: '海战全弹种伤害 +20%，装填冷却缩减 15%。', buff: '海战齐射威力' },
+        { id: 'scholar', name: '林知微 · 博物学者', role: '东方顾问', cost: 1500, desc: '提交地理与文明发现时声望与赏金 +35%。', buff: '发现赏金加成' },
+        { id: 'surgeon', name: '伊莎贝拉 · 船医', role: '随舰医师', cost: 1000, desc: '远洋补给消耗 -22%，接舷战损失大幅减少。', buff: '远洋续航减耗' },
+        { id: 'engineer', name: '瓦特 · 轮机总长', role: '首席工程师', cost: 2600, desc: '蒸汽时代前即可让所有船只额外 +18% 逆风航速与抢修效率。', buff: '动力与抢修' }
+      ];
+
+      // Discoverable Wonders placed at real oceanic/coastal landmarks across the globe
+      const WONDERS = [
+        { id: 'azores', name: '亚速尔火山拱门', region: '大西洋', nx: 0.442, ny: 0.312, rewardGold: 850, rewardFame: 110, desc: '屹立于北大西洋碧波之上的玄武岩天然海门。' },
+        { id: 'gibraltar', name: '海格力斯之柱', region: '直布罗陀', nx: 0.486, ny: 0.340, rewardGold: 700, rewardFame: 95, desc: '古希腊传说中已知世界的西方尽头石柱海峡。' },
+        { id: 'sargasso', name: '马尾藻幽蓝海域', region: '北大西洋', nx: 0.338, ny: 0.358, rewardGold: 950, rewardFame: 120, desc: '洋流环绕的无风金色海藻奇观，沉睡着无数古船传说。' },
+        { id: 'goodhope', name: '好望角风暴之峰', region: '南非', nx: 0.556, ny: 0.725, rewardGold: 1300, rewardFame: 165, desc: '大西洋与印度洋巨浪拍击的壮丽悬崖岬角。' },
+        { id: 'madagascar', name: '猴面包树红岩海岸', region: '印度洋', nx: 0.630, ny: 0.625, rewardGold: 1200, rewardFame: 150, desc: '栖息着远古巨树与奇异狐猴的红土岛屿。' },
+        { id: 'maldives', name: '翡翠环礁星海', region: '印度洋', nx: 0.703, ny: 0.512, rewardGold: 1150, rewardFame: 145, desc: '如蓝宝石般散落在赤道赤阳下的珊瑚环礁链。' },
+        { id: 'krakatoa', name: '赤道云雾火山岛', region: '南洋', nx: 0.790, ny: 0.554, rewardGold: 1250, rewardFame: 155, desc: '烟雾缭绕的活火山岛，赋予附近海域异常肥沃的香料土壤。' },
+        { id: 'gbr', name: '大堡礁七彩珊瑚城', region: '太平洋', nx: 0.908, ny: 0.618, rewardGold: 1650, rewardFame: 210, desc: '从 NASA 卫星轨道都能清晰俯瞰的地球最大生命奇观。' },
+        { id: 'easter', name: '复活节岛巨石像', region: '南太平洋', nx: 0.195, ny: 0.652, rewardGold: 1900, rewardFame: 240, desc: '遥远南太平洋上静静凝望星空的神秘摩艾石像。' },
+        { id: 'galapagos', name: '加拉帕戈斯群岛', region: '东太平洋', nx: 0.246, ny: 0.512, rewardGold: 1500, rewardFame: 190, desc: '启蒙时代博物学家探索生命演化的神奇火山群岛。' },
+        { id: 'aurora', name: '冰岛极光峡湾', region: '北大西洋', nx: 0.452, ny: 0.175, rewardGold: 1700, rewardFame: 220, desc: '碧绿极光在冰川夜空中舞动的绝美北方海域。' },
+        { id: 'fuji_sea', name: '骏河湾白雪神峰', region: '东亚', nx: 0.880, ny: 0.342, rewardGold: 1400, rewardFame: 175, desc: '自太平洋海平面远眺云端终年积雪的对称火山。' }
+      ];
+
+      // Rich RPG Items & Relics
+      const SHOP_ITEMS = [
+        { id: 'astrolabe', name: '黄铜航海星盘', cost: 650, desc: '永久提升探索时航速 +8%，发现奇观更容易。', type: 'equip' },
+        { id: 'spyglass', name: '双筒水晶望远镜', cost: 780, desc: '大幅扩大大地图探索视野并提前发现宝藏。', type: 'equip' },
+        { id: 'sextant', name: '精密黄金六分仪', cost: 1350, desc: '航速额外 +12%，大幅降低风暴偏航风险。', type: 'equip' },
+        { id: 'greekfire', name: '希腊火秘方卷轴', cost: 1200, desc: '海战中解锁希腊火爆燃伤害 +30%。', type: 'equip' },
+        { id: 'charter', name: '皇家特许贸易证书', cost: 1800, desc: '所有港口交易所卖出利润额外 +10%。', type: 'equip' },
+        { id: 'citrus', name: '鲜橙抗坏血酸补给', cost: 180, desc: '消耗品：立即恢复 25 天航海补给并提升士气至 100。', type: 'consumable' },
+        { id: 'repair_kit', name: '皇家紧急修船木料', cost: 260, desc: '消耗品：在海上或海战中立即修复 160 点舰船耐久。', type: 'consumable' }
+      ];
+
+      const ACHIEVEMENTS = [
+        { id: 'a_first_trade', name: '初露锋芒的商贾', desc: '完成首笔全球特产贸易交易', rewardGold: 600, rewardFame: 50, check: s => s.stats.trades >= 1 },
+        { id: 'a_profit_5k', name: '黄金航路开拓者', desc: '累计贸易利润突破 5,000 杜卡特', rewardGold: 1200, rewardFame: 110, check: s => s.stats.tradeProfit >= 5000 },
+        { id: 'a_ports_8', name: '七海访客', desc: '探索并访问 8 座不同的历史名港', rewardGold: 1400, rewardFame: 140, check: s => s.discoveredPorts.length >= 8 },
+        { id: 'a_wonder_3', name: '地理大发现先锋', desc: '发现并提交 3 处自然与文明奇观', rewardGold: 1600, rewardFame: 180, check: s => s.turnedInWonders.length >= 3 },
+        { id: 'a_battle_1', name: '铁血船长', desc: '赢得 1 场舰队海战胜利', rewardGold: 1100, rewardFame: 120, check: s => s.stats.battlesWon >= 1 },
+        { id: 'a_fleet_2', name: '远洋舰队司令', desc: '同时拥有 2 艘或以上舰船', rewardGold: 1500, rewardFame: 150, check: s => s.fleet.length >= 2 },
+        { id: 'a_era_4', name: '跨越蒸汽时代', desc: '声望提升并进入「蒸汽与铁甲时代」', rewardGold: 3000, rewardFame: 250, check: s => getEra().id >= 4 }
+      ];
+
+      /* ==========================================================================
+         2. GAME STATE & PERSISTENCE
+         ========================================================================== */
+      function createNewState(origin = 'portugal') {
+        const startPortId = origin === 'venice' ? 'venice' : origin === 'ming' ? 'quanzhou' : 'lisbon';
+        const sp = PORTS.find(p => p.id === startPortId);
+        return {
+          origin,
+          gold: origin === 'venice' ? 4700 : 3200,
+          fame: 120,
+          year: 1498,
+          month: 3,
+          day: 12,
+          rankLv: 1,
+          supplies: 55,
+          morale: 92,
+          ship: {
+            nx: sp.nx,
+            ny: sp.ny + 0.012,
+            heading: Math.PI * 0.5,
+            speed: 0
+          },
+          fleet: [
+            {
+              id: 'ship_1',
+              typeId: 'caravel',
+              name: origin === 'ming' ? '星海宝船号' : (origin === 'venice' ? '圣马可荣耀号' : '圣玛丽亚探索号'),
+              hp: 180,
+              maxHp: 180,
+              crew: 36,
+              maxCrew: 36,
+              refits: { hull: 0, sails: 0, cannons: origin === 'ming' ? 1 : 0, hold: 0, rudder: 0 }
+            }
+          ],
+          cargo: {}, // { goodId: { qty, avgCost } }
+          officers: [],
+          items: { astrolabe: 0, spyglass: 0, sextant: 0, greekfire: 0, charter: 0, citrus: 2, repair_kit: 2 },
+          discoveredPorts: [startPortId, ...(origin === 'ming' ? ['macau'] : ['seville'])],
+          discoveredWonders: [],
+          turnedInWonders: [],
+          portDevBonus: {},
+          commissions: [],
+          claimedAch: {},
+          lastDaily: '',
+          audioOn: true,
+          layerMode: 'nasa', // 'nasa' | 'live_gibs' | 'parchment'
+          stats: { trades: 0, tradeProfit: 0, battlesWon: 0, nmSailed: 0 }
+        };
+      }
+
+      let state = createNewState('portugal');
+      let hasSavedArchive = false;
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.fleet && parsed.ship) {
+            state = { ...createNewState(parsed.origin || 'portugal'), ...parsed };
+            hasSavedArchive = true;
+          }
+        }
+      } catch {}
+
+      function saveGame() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function getEra() {
+        let cur = ERAS[0];
+        for (const e of ERAS) {
+          if (state.fame >= e.minFame) cur = e;
+        }
+        return cur;
+      }
+
+      function getRankTitle() {
+        const f = state.fame;
+        if (f >= 4600) return '大航海宗师';
+        if (f >= 2800) return '帝国海军元帅';
+        if (f >= 1800) return '公爵提督';
+        if (f >= 1100) return '伯爵司令';
+        if (f >= 600) return '皇家男爵';
+        if (f >= 300) return '骑士船长';
+        return '见习航海士';
+      }
+
+      function getShipStats(shipObj) {
+        const base = SHIP_TYPES.find(t => t.id === shipObj.typeId) || SHIP_TYPES[0];
+        const rf = shipObj.refits || { hull: 0, sails: 0, cannons: 0, hold: 0, rudder: 0 };
+        const hasAstro = state.items.astrolabe > 0 ? 1.08 : 1;
+        const hasSextant = state.items.sextant > 0 ? 1.12 : 1;
+        const hasCart = state.officers.includes('cartographer') ? 1.12 : 1;
+        const hasEng = state.officers.includes('engineer') ? 1.18 : 1;
+        const hasGun = state.officers.includes('gunner') ? 1.20 : 1;
+        return {
+          base,
+          maxHp: base.hp + rf.hull * 90,
+          cargo: base.cargo + rf.hold * 32,
+          speed: base.speed * (1 + rf.sails * 0.12) * hasAstro * hasSextant * hasCart * hasEng,
+          guns: Math.round(base.guns * (1 + rf.cannons * 0.18) * hasGun),
+          turn: base.turn * (1 + rf.rudder * 0.10),
+          maxCrew: base.crew
+        };
+      }
+
+      function getFleetTotals() {
+        let maxHp = 0, hp = 0, cargoCap = 0, guns = 0;
+        for (const s of state.fleet) {
+          const st = getShipStats(s);
+          maxHp += st.maxHp;
+          hp += Math.min(s.hp, st.maxHp);
+          cargoCap += st.cargo;
+          guns += st.guns;
+        }
+        let usedCargo = 0;
+        for (const k of Object.keys(state.cargo)) usedCargo += state.cargo[k].qty || 0;
+        return { maxHp, hp, cargoCap, usedCargo, guns, flagshipStats: getShipStats(state.fleet[0]) };
+      }
+
+      /* ==========================================================================
+         3. AMBIENT WEB AUDIO SYNTH (GENTLE WAVES, BELLS, CANNONS, CHIMES)
+         ========================================================================== */
+      const Sound = (() => {
+        let ctx = null;
+        function ensure() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        }
+        function tone(freq, dur, type = 'sine', vol = 0.05, delay = 0) {
+          if (!state.audioOn) return;
+          const ac = ensure();
+          if (!ac) return;
+          const t0 = ac.currentTime + delay;
+          const o = ac.createOscillator();
+          const g = ac.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(vol, t0);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          o.connect(g); g.connect(ac.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        }
+        function noise(dur, vol = 0.09) {
+          if (!state.audioOn) return;
+          const ac = ensure();
+          if (!ac) return;
+          const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.4);
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const g = ac.createGain();
+          g.gain.setValueAtTime(vol, ac.currentTime);
+          src.connect(g); g.connect(ac.destination);
+          src.start();
+        }
+        return {
+          unlock: ensure,
+          portArrive: () => { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.36, 'triangle', 0.055, i * 0.09)); },
+          coin: () => { tone(1046, 0.08, 'triangle', 0.05); tone(1318, 0.14, 'triangle', 0.05, 0.06); },
+          discover: () => { [523, 659, 784, 988, 1046].forEach((f, i) => tone(f, 0.25, 'triangle', 0.06, i * 0.07)); },
+          cannon: () => { noise(0.28, 0.12); tone(95, 0.22, 'sawtooth', 0.06); },
+          splash: () => { noise(0.12, 0.05); },
+          bell: () => { tone(880, 0.55, 'sine', 0.06); tone(1760, 0.25, 'sine', 0.025); }
+        };
+      })();
+
+      function toast(msg, color = '#f2d588') {
+        const layer = document.getElementById('toastLayer');
+        const el = document.createElement('div');
+        el.className = 'toast-pill glass-brass px-4 py-1.5 rounded-full text-xs font-bold shadow-xl whitespace-nowrap';
+        el.style.color = color;
+        el.textContent = msg;
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      /* ==========================================================================
+         4. WORLD MAP RENDERER (NASA BLUE MARBLE + LIVE GIBS TILES + MULTI-LAYER)
+         ========================================================================== */
+      const worldCanvas = document.getElementById('worldCanvas');
+      const wctx = worldCanvas.getContext('2d');
+
+      const mapImg = new Image();
+      let mapImgReady = false;
+      mapImg.onload = () => {
+        mapImgReady = true;
+        buildLandMask();
+      };
+      mapImg.src = './assets/world_map.jpg';
+
+      // Land mask sampler from NASA Blue Marble image (smooth coastal navigation!)
+      let maskCanvas = null, maskCtx = null;
+      const MASK_W = 480, MASK_H = 270;
+      let maskData = null;
+
+      function buildLandMask() {
+        maskCanvas = document.createElement('canvas');
+        maskCanvas.width = MASK_W;
+        maskCanvas.height = MASK_H;
+        maskCtx = maskCanvas.getContext('2d');
+        maskCtx.drawImage(mapImg, 0, 0, MASK_W, MASK_H);
+        try {
+          maskData = maskCtx.getImageData(0, 0, MASK_W, MASK_H).data;
+        } catch {
+          maskData = null;
+        }
+      }
+
+      function isSea(nx, ny) {
+        if (!maskData) return true;
+        const x = Math.max(0, Math.min(MASK_W - 1, Math.floor(((nx % 1) + 1) % 1 * MASK_W)));
+        const y = Math.max(0, Math.min(MASK_H - 1, Math.floor(ny * MASK_H)));
+        const idx = (y * MASK_W + x) * 4;
+        const r = maskData[idx], g = maskData[idx + 1], b = maskData[idx + 2];
+        // NASA Blue Marble ocean pixels have distinctly strong blue vs red/green (and aren't bright white ice)
+        const brightness = (r + g + b) / 3;
+        if (brightness > 215) return false; // Polar ice
+        return b > r + 10 && b > g - 8;
+      }
+
+      // Camera state for smooth zoom & pan
+      const cam = {
+        cx: 0.50,
+        cy: 0.38,
+        zoom: 1.55,
+        targetZoom: 1.55,
+        followShip: false
+      };
+
+      // Dynamic Ocean Fleets (Pirates & Merchants — firmly offshore in open sea)
+      const npcFleets = [
+        { id: 'pirate_1', name: '巴巴里海盗船队', kind: 'pirate', nx: 0.448, ny: 0.362, homeNx: 0.448, homeNy: 0.362, ang: 0.4, speed: 0.008, power: 120, reward: 720 },
+        { id: 'pirate_2', name: '加勒比黑帆舰队', kind: 'pirate', nx: 0.315, ny: 0.418, homeNx: 0.315, homeNy: 0.418, ang: 1.2, speed: 0.009, power: 210, reward: 1200 },
+        { id: 'pirate_3', name: '马六甲浪人船团', kind: 'pirate', nx: 0.758, ny: 0.518, homeNx: 0.758, homeNy: 0.518, ang: 2.0, speed: 0.008, power: 330, reward: 1750 },
+        { id: 'pirate_4', name: '好望角风暴私掠', kind: 'pirate', nx: 0.556, ny: 0.742, homeNx: 0.556, homeNy: 0.742, ang: 0.7, speed: 0.009, power: 420, reward: 2400 },
+        { id: 'merch_1', name: '威尼斯香料商队', kind: 'merchant', nx: 0.548, ny: 0.332, homeNx: 0.548, homeNy: 0.332, ang: 3.1, speed: 0.005, power: 100, reward: 520 },
+        { id: 'merch_2', name: '明朝远洋商船', kind: 'merchant', nx: 0.842, ny: 0.422, homeNx: 0.842, homeNy: 0.422, ang: 1.9, speed: 0.005, power: 195, reward: 920 }
+      ];
+
+      // Ambient drifting satellite clouds
+      const clouds = Array.from({ length: 16 }, () => ({
+        nx: Math.random(),
+        ny: 0.12 + Math.random() * 0.74,
+        rx: 0.03 + Math.random() * 0.045,
+        ry: 0.015 + Math.random() * 0.025,
+        speed: 0.0018 + Math.random() * 0.0022
+      }));
+
+      // Live NASA GIBS Tile cache (used when player chooses live online satellite layer)
+      const gibsCache = new Map();
+      function getGibsTile(z, x, y) {
+        const key = `${z}/${y}/${x}`;
+        if (gibsCache.has(key)) return gibsCache.get(key);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const url = `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpg`;
+        const entry = { img, ok: false, failed: false };
+        img.onload = () => { entry.ok = true; };
+        img.onerror = () => { entry.failed = true; };
+        img.src = url;
+        gibsCache.set(key, entry);
+        return entry;
+      }
+
+      // Autopilot & route trail
+      let autopilot = null; // { targetPort, nx, ny, label }
+      const wakeTrail = [];
+      let selectedPort = null;
+      let currentMode = 'title'; // 'title' | 'world' | 'port' | 'battle'
+      let dayAcc = 0;
+      let windAngle = Math.PI * 0.78;
+      let encounterCd = 6;
+      let lastBattlePirate = null;
+
+      function resizeWorld() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        worldCanvas.width = Math.floor(window.innerWidth * dpr);
+        worldCanvas.height = Math.floor(window.innerHeight * dpr);
+        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeWorld);
+      resizeWorld();
+
+      function worldToScreen(nx, ny) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const baseScale = Math.max(vw / 1.0, vh / 0.5625);
+        const mapW = baseScale * cam.zoom;
+        const mapH = mapW * (9 / 16);
+        let dx = nx - cam.cx;
+        if (dx > 0.5) dx -= 1;
+        if (dx < -0.5) dx += 1;
+        return {
+          x: vw / 2 + dx * mapW,
+          y: vh / 2 + (ny - cam.cy) * mapH,
+          mapW, mapH
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const baseScale = Math.max(vw / 1.0, vh / 0.5625);
+        const mapW = baseScale * cam.zoom;
+        const mapH = mapW * (9 / 16);
+        let nx = cam.cx + (sx - vw / 2) / mapW;
+        nx = ((nx % 1) + 1) % 1;
+        const ny = Math.max(0.06, Math.min(0.92, cam.cy + (sy - vh / 2) / mapH));
+        return { nx, ny };
+      }
+
+      function getNearestPort(maxDist = 0.032) {
+        let best = null, bd = maxDist;
+        for (const p of PORTS) {
+          let dx = p.nx - state.ship.nx;
+          if (dx > 0.5) dx -= 1;
+          if (dx < -0.5) dx += 1;
+          const d = Math.hypot(dx, (p.ny - state.ship.ny) * 0.6);
+          if (d < bd) { bd = d; best = p; }
+        }
+        return best;
+      }
+
+      function haversineNm(lat1, lon1, lat2, lon2) {
+        const R = 3440.065; // Earth radius in nautical miles
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      function formatRealLatLon(lat, lon) {
+        return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+      }
+
+      function formatCoords(nx, ny) {
+        const lon = (nx - 0.5) * 360;
+        const lat = (0.5 - ny) * 180;
+        return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
+      }
+
+      function gmapUrlFor(lat, lon, zoom = 7) {
+        return `https://www.google.com/maps/@${lat.toFixed(3)},${lon.toFixed(3)},${zoom}z/data=!3m1!1e3`;
+      }
+
+      function advanceDay(days = 1) {
+        state.day += days;
+        while (state.day > 30) {
+          state.day -= 30;
+          state.month++;
+          if (state.month > 12) {
+            state.month = 1;
+            state.year++;
+          }
+        }
+        if (currentMode === 'world' && state.ship.speed > 0.2) {
+          const drain = state.officers.includes('surgeon') ? 0.65 : 0.85;
+          state.supplies = Math.max(0, state.supplies - drain * days);
+          if (state.supplies <= 0) {
+            state.morale = Math.max(25, state.morale - 2);
+            if (Math.random() < 0.25) toast('补给不足！请尽快靠港补充食物与淡水', '#fda4af');
+          }
+        }
+      }
+
+      function updateWorld(dt) {
+        if (currentMode !== 'world' && currentMode !== 'title') return;
+        cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 8);
+
+        // Gently shift trade winds
+        windAngle += Math.sin(performance.now() * 0.00015) * dt * 0.06;
+
+        // Drift satellite clouds
+        for (const c of clouds) {
+          c.nx = (c.nx + c.speed * dt) % 1;
+        }
+
+        // Patrol NPC Fleets
+        for (const npc of npcFleets) {
+          npc.ang += dt * 0.35;
+          npc.nx = ((npc.homeNx + Math.cos(npc.ang) * 0.022) + 1) % 1;
+          npc.ny = npc.homeNy + Math.sin(npc.ang * 1.4) * 0.011;
+        }
+
+        if (currentMode !== 'world') return;
+
+        // Autopilot / Keyboard ship steering
+        const fs = getFleetTotals().flagshipStats;
+        const maxNormSpeed = 0.017 * fs.speed;
+        let moving = false;
+
+        if (autopilot) {
+          let dx = autopilot.nx - state.ship.nx;
+          if (dx > 0.5) dx -= 1;
+          if (dx < -0.5) dx += 1;
+          const dy = autopilot.ny - state.ship.ny;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.014) {
+            const p = autopilot.targetPort;
+            autopilot = null;
+            state.ship.speed = 0;
+            if (p) {
+              toast(`抵达 ${p.name}！`, '#8ce3be');
+              Sound.bell();
+              enterPort(p);
+              return;
+            }
+          } else {
+            const targetAng = Math.atan2(dy, dx);
+            state.ship.heading = targetAng;
+            const step = Math.min(dist, maxNormSpeed * dt);
+            const nextNx = ((state.ship.nx + (dx / dist) * step) + 1) % 1;
+            const nextNy = Math.max(0.08, Math.min(0.88, state.ship.ny + (dy / dist) * step));
+            // Smart ocean steering: prefer open sea, else try sliding along coast or +/-60 deg tangential arcs
+            if (isSea(nextNx, nextNy) || dist < 0.022) {
+              state.ship.nx = nextNx;
+              state.ship.ny = nextNy;
+            } else if (isSea(nextNx, state.ship.ny)) {
+              state.ship.nx = nextNx;
+            } else if (isSea(state.ship.nx, nextNy)) {
+              state.ship.ny = nextNy;
+            } else {
+              // Steer tangentially around headland/continent instead of driving onto Sahara!
+              let steered = false;
+              for (const off of [0.85, -0.85, 1.35, -1.35]) {
+                const ta = targetAng + off;
+                const tx = ((state.ship.nx + Math.cos(ta) * step) + 1) % 1;
+                const ty = Math.max(0.08, Math.min(0.88, state.ship.ny + Math.sin(ta) * step));
+                if (isSea(tx, ty)) {
+                  state.ship.nx = tx;
+                  state.ship.ny = ty;
+                  state.ship.heading = ta;
+                  steered = true;
+                  break;
+                }
+              }
+              if (!steered) {
+                autopilot = null;
+                state.ship.speed = 0;
+                toast('前方为陆地，请沿海岸线绕行或手动转向', '#f2d588');
+              }
+            }
+            moving = true;
+            state.ship.speed = 11.5 * fs.speed;
+            state.stats.nmSailed += step * 3500;
+          }
+        } else {
+          let kx = 0, ky = 0;
+          if (keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) kx -= 1;
+          if (keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) kx += 1;
+          if (keysDown['ArrowUp'] || keysDown['w'] || keysDown['W']) ky -= 1;
+          if (keysDown['ArrowDown'] || keysDown['s'] || keysDown['S']) ky += 1;
+          if (kx !== 0 || ky !== 0) {
+            const len = Math.hypot(kx, ky);
+            kx /= len; ky /= len;
+            state.ship.heading = Math.atan2(ky, kx);
+            const nextNx = ((state.ship.nx + kx * maxNormSpeed * dt) + 1) % 1;
+            const nextNy = Math.max(0.08, Math.min(0.88, state.ship.ny + ky * maxNormSpeed * dt));
+            if (isSea(nextNx, nextNy)) {
+              state.ship.nx = nextNx;
+              state.ship.ny = nextNy;
+            } else if (isSea(nextNx, state.ship.ny)) {
+              state.ship.nx = nextNx;
+            } else if (isSea(state.ship.nx, nextNy)) {
+              state.ship.ny = nextNy;
+            }
+            moving = true;
+            state.ship.speed = 10.5 * fs.speed;
+          } else {
+            state.ship.speed *= 0.85;
+            if (state.ship.speed < 0.2) state.ship.speed = 0;
+          }
+        }
+
+        if (cam.followShip || moving) {
+          let dcx = state.ship.nx - cam.cx;
+          if (dcx > 0.5) dcx -= 1;
+          if (dcx < -0.5) dcx += 1;
+          cam.cx = ((cam.cx + dcx * Math.min(1, dt * 3.5)) + 1) % 1;
+          cam.cy += (state.ship.ny - cam.cy) * Math.min(1, dt * 3.5);
+        }
+
+        if (moving) {
+          dayAcc += dt;
+          if (dayAcc >= 1.15) {
+            dayAcc = 0;
+            advanceDay(1);
+          }
+          if (wakeTrail.length === 0 || Math.hypot(wakeTrail[wakeTrail.length - 1].nx - state.ship.nx, wakeTrail[wakeTrail.length - 1].ny - state.ship.ny) > 0.004) {
+            wakeTrail.push({ nx: state.ship.nx, ny: state.ship.ny, life: 1 });
+            if (wakeTrail.length > 48) wakeTrail.shift();
+          }
+
+          // Discover Wonders automatically when sailing nearby!
+          const discoverR = state.items.spyglass > 0 ? 0.052 : 0.036;
+          for (const w of WONDERS) {
+            if (!state.discoveredWonders.includes(w.id)) {
+              let dx = w.nx - state.ship.nx;
+              if (dx > 0.5) dx -= 1;
+              if (dx < -0.5) dx += 1;
+              if (Math.hypot(dx, w.ny - state.ship.ny) < discoverR) {
+                state.discoveredWonders.push(w.id);
+                state.fame += 60;
+                Sound.discover();
+                toast(`✦ 发现世界奇观：${w.name}！请赴探险公会呈报领赏`, '#f2d588');
+                saveGame();
+              }
+            }
+          }
+
+          // Encounter NPC pirate fleets when close
+          encounterCd = Math.max(0, encounterCd - dt);
+          if (encounterCd <= 0 && !getNearestPort(0.035)) {
+            for (const npc of npcFleets) {
+              let dx = npc.nx - state.ship.nx;
+              if (dx > 0.5) dx -= 1;
+              if (dx < -0.5) dx += 1;
+              if (npc.kind === 'pirate' && Math.hypot(dx, npc.ny - state.ship.ny) < 0.022) {
+                encounterCd = 18;
+                lastBattlePirate = npc;
+                toast(`⚠ 遭遇 ${npc.name}！进入战术海战`, '#fda4af');
+                autopilot = null;
+                startNavalBattle(npc);
+                return;
+              }
+            }
+          }
+        }
+
+        for (let i = wakeTrail.length - 1; i >= 0; i--) {
+          wakeTrail[i].life -= dt * 0.22;
+          if (wakeTrail[i].life <= 0) wakeTrail.splice(i, 1);
+        }
+
+        // Update Dock Quick Button
+        const nearPort = getNearestPort(0.034);
+        const dockBtn = document.getElementById('btnDockNearest');
+        if (nearPort) {
+          dockBtn.classList.remove('hidden');
+          dockBtn.textContent = `⚓ 靠港进入 ${nearPort.name}`;
+          dockBtn.dataset.portId = nearPort.id;
+        } else {
+          dockBtn.classList.add('hidden');
+        }
+
+        // Autopilot badge
+        const ap = document.getElementById('autopilotPill');
+        if (autopilot) {
+          ap.classList.remove('hidden');
+          document.getElementById('autopilotText').textContent = `正航向 ${autopilot.label}`;
+        } else {
+          ap.classList.add('hidden');
+        }
+
+        updateTopHUD();
+      }
+
+      function renderWorld() {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        wctx.fillStyle = '#061529';
+        wctx.fillRect(0, 0, vw, vh);
+
+        const baseScale = Math.max(vw / 1.0, vh / 0.5625);
+        const mapW = baseScale * cam.zoom;
+        const mapH = mapW * (9 / 16);
+
+        wctx.save();
+        if (state.layerMode === 'parchment') {
+          wctx.filter = 'sepia(0.38) contrast(1.06) saturate(0.84) brightness(0.95)';
+        }
+
+        // Wrap-around NASA Blue Marble drawing (-1, 0, +1 world repeats)
+        for (const wrap of [-1, 0, 1]) {
+          const sx = vw / 2 + (wrap - cam.cx) * mapW;
+          const sy = vh / 2 - cam.cy * mapH;
+          if (sx + mapW < 0 || sx > vw) continue;
+          if (mapImgReady) {
+            wctx.drawImage(mapImg, sx, sy, mapW, mapH);
+          } else {
+            const g = wctx.createLinearGradient(0, sy, 0, sy + mapH);
+            g.addColorStop(0, '#0a2540'); g.addColorStop(0.5, '#0e416b'); g.addColorStop(1, '#081d33');
+            wctx.fillStyle = g; wctx.fillRect(sx, sy, mapW, mapH);
+          }
+
+          // Optional live NASA GIBS overlay when selected & online
+          if (state.layerMode === 'live_gibs' && mapImgReady) {
+            for (let ty = 0; ty < 2; ty++) {
+              for (let tx = 0; tx < 2; tx++) {
+                const entry = getGibsTile(1, tx, ty);
+                if (entry.ok && !entry.failed) {
+                  wctx.drawImage(entry.img, sx + (tx / 2) * mapW, sy + (ty / 2) * mapH, mapW / 2, mapH / 2);
+                }
+              }
+            }
+          }
+        }
+        wctx.filter = 'none';
+
+        // Latitude/Longitude rhumb graticule lines (classic nautical aesthetic)
+        wctx.strokeStyle = state.layerMode === 'parchment' ? 'rgba(212,175,95,0.22)' : 'rgba(130, 195, 240, 0.14)';
+        wctx.lineWidth = 1;
+        for (let lon = -180; lon <= 180; lon += 30) {
+          const p = worldToScreen((lon + 180) / 360, 0.5);
+          wctx.beginPath(); wctx.moveTo(p.x, 0); wctx.lineTo(p.x, vh); wctx.stroke();
+        }
+        for (let lat = -60; lat <= 60; lat += 30) {
+          const p = worldToScreen(0.5, (90 - lat) / 180);
+          wctx.beginPath(); wctx.moveTo(0, p.y); wctx.lineTo(vw, p.y); wctx.stroke();
+        }
+        // Equator subtle gold dash
+        const eq = worldToScreen(0.5, 0.5);
+        wctx.strokeStyle = 'rgba(242, 213, 136, 0.25)';
+        wctx.setLineDash([8, 6]);
+        wctx.beginPath(); wctx.moveTo(0, eq.y); wctx.lineTo(vw, eq.y); wctx.stroke();
+        wctx.setLineDash([]);
+
+        // Classic Golden Shipping Trade Routes (connecting major hubs)
+        const routes = [
+          ['lisbon', 'dakar'], ['dakar', 'capetown'], ['capetown', 'zanzibar'],
+          ['zanzibar', 'calicut'], ['calicut', 'malacca'], ['malacca', 'macau'],
+          ['macau', 'quanzhou'], ['quanzhou', 'nagasaki'], ['lisbon', 'havana'],
+          ['havana', 'veracruz'], ['lisbon', 'newyork'], ['dakar', 'rio'],
+          ['rio', 'magellan'], ['magellan', 'lima'], ['lisbon', 'venice'], ['venice', 'alexandria']
+        ];
+        wctx.strokeStyle = 'rgba(242, 213, 136, 0.20)';
+        wctx.lineWidth = 1.3;
+        wctx.setLineDash([4, 6]);
+        for (const [aId, bId] of routes) {
+          const a = PORTS.find(p => p.id === aId), b = PORTS.find(p => p.id === bId);
+          if (!a || !b || Math.abs(a.nx - b.nx) > 0.5) continue;
+          const pa = worldToScreen(a.nx, a.ny), pb = worldToScreen(b.nx, b.ny);
+          wctx.beginPath(); wctx.moveTo(pa.x, pa.y); wctx.lineTo(pb.x, pb.y); wctx.stroke();
+        }
+        wctx.setLineDash([]);
+
+        // Active Autopilot Path Line
+        if (autopilot) {
+          const p0 = worldToScreen(state.ship.nx, state.ship.ny);
+          const p1 = worldToScreen(autopilot.nx, autopilot.ny);
+          wctx.strokeStyle = '#6ee7b7';
+          wctx.lineWidth = 2.2;
+          wctx.setLineDash([6, 5]);
+          wctx.lineDashOffset = -performance.now() * 0.04;
+          wctx.beginPath(); wctx.moveTo(p0.x, p0.y); wctx.lineTo(p1.x, p1.y); wctx.stroke();
+          wctx.setLineDash([]);
+        }
+
+        // Translucent drifting orbital clouds (adds awesome realistic NASA depth!)
+        for (const c of clouds) {
+          const pc = worldToScreen(c.nx, c.ny);
+          wctx.fillStyle = 'rgba(245, 250, 255, 0.11)';
+          wctx.beginPath();
+          wctx.ellipse(pc.x, pc.y, c.rx * mapW, c.ry * mapH, 0.12, 0, Math.PI * 2);
+          wctx.fill();
+        }
+
+        // Discoverable Wonders (golden twinkling stars)
+        for (const w of WONDERS) {
+          const pw = worldToScreen(w.nx, w.ny);
+          if (pw.x < -30 || pw.x > vw + 30 || pw.y < -30 || pw.y > vh + 30) continue;
+          const found = state.discoveredWonders.includes(w.id);
+          const pulse = 5 + Math.sin(performance.now() * 0.005 + w.nx * 20) * 2;
+          wctx.fillStyle = found ? 'rgba(110, 231, 183, 0.85)' : 'rgba(250, 204, 21, 0.85)';
+          wctx.beginPath(); wctx.arc(pw.x, pw.y, found ? 4 : pulse * 0.55, 0, Math.PI * 2); wctx.fill();
+          if (!found) {
+            wctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+            wctx.lineWidth = 1.5;
+            wctx.beginPath(); wctx.arc(pw.x, pw.y, pulse + 3, 0, Math.PI * 2); wctx.stroke();
+          }
+          if (cam.zoom >= 1.8 || found) {
+            wctx.font = '600 11px sans-serif';
+            wctx.textAlign = 'center';
+            wctx.fillStyle = found ? '#a7f3d0' : '#fef08a';
+            wctx.fillText(found ? `✦ ${w.name}` : '?', pw.x, pw.y - 10);
+          }
+        }
+
+        // NPC Fleets (Pirates & Merchants)
+        for (const npc of npcFleets) {
+          const pn = worldToScreen(npc.nx, npc.ny);
+          if (pn.x < -30 || pn.x > vw + 30) continue;
+          wctx.save();
+          wctx.translate(pn.x, pn.y);
+          wctx.fillStyle = npc.kind === 'pirate' ? '#ef4444' : '#f59e0b';
+          wctx.beginPath(); wctx.arc(0, 0, 5.5, 0, Math.PI * 2); wctx.fill();
+          wctx.strokeStyle = '#fff'; wctx.lineWidth = 1.5; wctx.stroke();
+          if (cam.zoom >= 1.45) {
+            wctx.font = 'bold 10px sans-serif'; wctx.textAlign = 'center';
+            wctx.fillStyle = npc.kind === 'pirate' ? '#fecaca' : '#fde68a';
+            wctx.fillText(npc.kind === 'pirate' ? '☠ 海盗' : '⛵ 商队', 0, -10);
+          }
+          wctx.restore();
+        }
+
+        // All 31 Historical Ports
+        for (const p of PORTS) {
+          const pp = worldToScreen(p.nx, p.ny);
+          if (pp.x < -40 || pp.x > vw + 40 || pp.y < -40 || pp.y > vh + 40) continue;
+          const discovered = state.discoveredPorts.includes(p.id);
+          const isSel = selectedPort && selectedPort.id === p.id;
+          const dev = p.dev + (state.portDevBonus[p.id] || 0);
+
+          if (isSel) {
+            wctx.strokeStyle = '#f2d588';
+            wctx.lineWidth = 2;
+            wctx.beginPath(); wctx.arc(pp.x, pp.y, 12 + Math.sin(performance.now() * 0.008) * 2, 0, Math.PI * 2); wctx.stroke();
+          }
+
+          wctx.fillStyle = discovered ? '#f2d588' : '#7dd3fc';
+          wctx.beginPath(); wctx.arc(pp.x, pp.y, Math.min(7.5, 4 + dev * 0.65), 0, Math.PI * 2); wctx.fill();
+          wctx.strokeStyle = '#071324'; wctx.lineWidth = 1.8; wctx.stroke();
+
+          // Smart label culling & offsets so dense Europe/Asia labels stay crisp
+          if (cam.zoom >= 1.35 || dev >= 4 || isSel || discovered) {
+            const labelAbove = p.id === 'amsterdam' || p.id === 'lisbon' || p.id === 'macau';
+            const ly = labelAbove ? pp.y - 12 : pp.y + 18;
+            wctx.font = `700 ${cam.zoom >= 2 ? 12 : 11}px "PingFang SC", "Noto Sans SC", sans-serif`;
+            wctx.textAlign = 'center';
+            wctx.strokeStyle = 'rgba(4, 11, 22, 0.90)';
+            wctx.lineWidth = 3;
+            wctx.strokeText(p.name, pp.x, ly);
+            wctx.fillStyle = isSel ? '#fef08a' : (discovered ? '#faf3e0' : '#bae6fd');
+            wctx.fillText(p.name, pp.x, ly);
+          }
+        }
+
+        // Player Ship Wake Trail
+        for (const w of wakeTrail) {
+          const pw = worldToScreen(w.nx, w.ny);
+          wctx.fillStyle = `rgba(224, 247, 255, ${w.life * 0.55})`;
+          wctx.beginPath(); wctx.arc(pw.x, pw.y, 2.5 * w.life + 1, 0, Math.PI * 2); wctx.fill();
+        }
+
+        // Player Flagship Icon (with gentle golden halo)
+        const ps = worldToScreen(state.ship.nx, state.ship.ny);
+        wctx.save();
+        wctx.translate(ps.x, ps.y);
+        wctx.strokeStyle = 'rgba(242, 213, 136, 0.72)';
+        wctx.lineWidth = 2;
+        wctx.beginPath(); wctx.arc(0, 0, 14 + Math.sin(performance.now() * 0.006) * 2.5, 0, Math.PI * 2); wctx.stroke();
+        wctx.rotate(state.ship.heading + Math.PI / 2);
+        // Sailship / Ironclad silhouette
+        const eraId = getEra().id;
+        wctx.fillStyle = '#fef9e7';
+        wctx.strokeStyle = '#14263f';
+        wctx.lineWidth = 1.6;
+        wctx.beginPath();
+        wctx.moveTo(0, -11);
+        wctx.lineTo(7, 5);
+        wctx.lineTo(4, 10);
+        wctx.lineTo(-4, 10);
+        wctx.lineTo(-7, 5);
+        wctx.closePath();
+        wctx.fill(); wctx.stroke();
+        wctx.fillStyle = eraId >= 4 ? '#38bdf8' : '#d4af5f';
+        wctx.fillRect(-6, -2, 12, 4);
+        wctx.restore();
+
+        wctx.restore();
+      }
+
+      /* ==========================================================================
+         5. WORLD MAP INTERACTION (DRAG PAN, WHEEL ZOOM, CLICK PORT/SEA)
+         ========================================================================== */
+      let mapDrag = false, dragMoved = false, dragStartX = 0, dragStartY = 0, startCx = 0, startCy = 0;
+      const keysDown = {};
+
+      worldCanvas.addEventListener('pointerdown', (e) => {
+        if (currentMode !== 'world') return;
+        Sound.unlock();
+        mapDrag = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        startCx = cam.cx;
+        startCy = cam.cy;
+        cam.followShip = false;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!mapDrag || currentMode !== 'world') return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 6) dragMoved = true;
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const baseScale = Math.max(vw / 1.0, vh / 0.5625);
+        const mapW = baseScale * cam.zoom;
+        const mapH = mapW * (9 / 16);
+        cam.cx = ((startCx - dx / mapW) + 1) % 1;
+        cam.cy = Math.max(0.14, Math.min(0.84, startCy - dy / mapH));
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (!mapDrag) return;
+        mapDrag = false;
+        if (!dragMoved && currentMode === 'world') {
+          handleMapClick(e.clientX, e.clientY);
+        }
+      });
+      worldCanvas.addEventListener('wheel', (e) => {
+        if (currentMode !== 'world') return;
+        e.preventDefault();
+        cam.targetZoom = Math.max(0.95, Math.min(4.2, cam.targetZoom * (e.deltaY < 0 ? 1.18 : 0.85)));
+        document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`;
+      }, { passive: false });
+
+      function handleMapClick(sx, sy) {
+        // 1. Check click on port
+        for (const p of PORTS) {
+          const pp = worldToScreen(p.nx, p.ny);
+          if (Math.hypot(sx - pp.x, sy - pp.y) < 18) {
+            showPortCard(p);
+            return;
+          }
+        }
+        // 2. Check click on pirate / merchant fleet to challenge!
+        for (const npc of npcFleets) {
+          const pn = worldToScreen(npc.nx, npc.ny);
+          if (Math.hypot(sx - pn.x, sy - pn.y) < 16) {
+            lastBattlePirate = npc;
+            toast(`向 ${npc.name} 发起挑战！`, '#fda4af');
+            startNavalBattle(npc);
+            return;
+          }
+        }
+        // 3. Click open sea -> sail there!
+        const w = screenToWorld(sx, sy);
+        autopilot = { targetPort: null, nx: w.nx, ny: w.ny, label: formatCoords(w.nx, w.ny) };
+        document.getElementById('portCard').classList.add('hidden');
+        selectedPort = null;
+        Sound.bell();
+      }
+
+      function showPortCard(p) {
+        selectedPort = p;
+        const discovered = state.discoveredPorts.includes(p.id);
+        const dev = p.dev + (state.portDevBonus[p.id] || 0);
+        document.getElementById('pcCultureTag').textContent = p.culture;
+        document.getElementById('pcDiscoveredTag').textContent = discovered ? '已发现' : '未探索';
+        document.getElementById('pcName').textContent = p.name;
+        document.getElementById('pcSub').textContent = p.sub;
+        const specNames = p.specialties.map(id => (GOODS.find(g => g.id === id) || {}).name).filter(Boolean).join('、');
+        document.getElementById('pcSpec').textContent = `特产：${specNames} · 发展度 Lv.${dev}`;
+        document.getElementById('pcGmapLink').href = gmapUrlFor(p.lat, p.lon, 11);
+
+        const dist = Math.hypot(p.nx - state.ship.nx, p.ny - state.ship.ny);
+        const btn = document.getElementById('btnPortAction');
+        if (dist < 0.036) {
+          btn.textContent = `⚓ 进入港口 ${p.name}`;
+          btn.onclick = () => enterPort(p);
+        } else {
+          btn.textContent = `🧭 自动启航前往 ${p.name}`;
+          btn.onclick = () => {
+            autopilot = { targetPort: p, nx: p.nx, ny: p.ny, label: p.name };
+            cam.followShip = true;
+            Sound.bell();
+            toast(`已设定航线前往 ${p.name}！`, '#8ce3be');
+            document.getElementById('portCard').classList.add('hidden');
+          };
+        }
+        document.getElementById('portCard').classList.remove('hidden');
+      }
+
+      /* ==========================================================================
+         6. MULTI-ERA PORT CITY PANORAMA & 6 INTERACTIVE BUILDINGS
+         ========================================================================== */
+      let activePort = null;
+      let activePortTab = 'market';
+
+      function getPortImagePath(port) {
+        if (getEra().modernPorts && port.dev >= 3) return './assets/port_modern.jpg';
+        if (port.region === 'oriental') return './assets/port_oriental.jpg';
+        if (port.region === 'arabia') return './assets/port_arabia.jpg';
+        if (port.region === 'tropical') return './assets/port_tropical.jpg';
+        if (port.region === 'modern') return './assets/port_modern.jpg';
+        return './assets/port_europe.jpg';
+      }
+
+      function enterPort(port) {
+        activePort = port;
+        currentMode = 'port';
+        autopilot = null;
+        state.ship.speed = 0;
+
+        if (!state.discoveredPorts.includes(port.id)) {
+          state.discoveredPorts.push(port.id);
+          state.fame += 95;
+          state.gold += 350;
+          toast(`✦ 首次发现名港 ${port.name}！获赏 +350 杜卡特 & +95 声望`, '#f2d588');
+          Sound.discover();
+        } else {
+          Sound.portArrive();
+        }
+
+        // Complete any delivery commission targeting this port!
+        for (let i = state.commissions.length - 1; i >= 0; i--) {
+          const c = state.commissions[i];
+          if (c.targetPortId === port.id) {
+            state.gold += c.rewardGold;
+            state.fame += c.rewardFame;
+            toast(`📜 完成总督府委托：${c.title}！+${c.rewardGold} 金币`, '#8ce3be');
+            state.commissions.splice(i, 1);
+          }
+        }
+
+        // Restore free small ship morale on port entry
+        state.morale = Math.min(100, state.morale + 10);
+        saveGame();
+
+        const era = getEra();
+        const dev = port.dev + (state.portDevBonus[port.id] || 0);
+        document.getElementById('portBgImg').src = getPortImagePath(port);
+        document.getElementById('portTitle').textContent = port.name;
+        document.getElementById('portEraTag').textContent = era.name;
+        document.getElementById('portDevTag').textContent = `发展 Lv.${dev}`;
+        document.getElementById('portSubtitle').textContent = `${port.sub} · ${formatRealLatLon(port.lat, port.lon)}`;
+        document.getElementById('portGold').textContent = state.gold.toLocaleString();
+        document.getElementById('portGmapBtn').href = gmapUrlFor(port.lat, port.lon, 12);
+
+        document.getElementById('portView').classList.remove('hidden');
+        document.getElementById('portCard').classList.add('hidden');
+        renderPortTab(activePortTab);
+        updateTopHUD();
+      }
+
+      function computePrice(port, good) {
+        const seed = (port.id.charCodeAt(0) * 13 + good.id.charCodeAt(0) * 7 + state.month * 5) % 19;
+        let mult = 0.92 + (seed - 9) * 0.015;
+        if (port.cheap && port.cheap.includes(good.id)) mult *= 0.62;
+        if (port.high && port.high.includes(good.id)) mult *= 1.56;
+        // Trade Officer & Royal Charter bonuses handled at buy/sell
+        return Math.max(18, Math.round(good.base * mult));
+      }
+
+      function getBestSellPort(goodId) {
+        let bestP = PORTS[0], bestPrice = 0;
+        for (const p of PORTS) {
+          if (p.id === activePort.id) continue;
+          const g = GOODS.find(x => x.id === goodId);
+          const pr = computePrice(p, g);
+          if (pr > bestPrice) { bestPrice = pr; bestP = p; }
+        }
+        return { port: bestP, price: bestPrice };
+      }
+
+      function renderPortTab(tab) {
+        activePortTab = tab;
+        document.querySelectorAll('.port-tab').forEach(btn => {
+          btn.classList.toggle('btn-gold-solid', btn.dataset.ptab === tab);
+        });
+        document.getElementById('portGold').textContent = state.gold.toLocaleString();
+        const box = document.getElementById('portTabContent');
+        const tot = getFleetTotals();
+        const hasMerchant = state.officers.includes('merchant');
+        const hasCharter = state.items.charter > 0;
+        const buyDiscount = hasMerchant ? 0.92 : 1;
+        const sellBonus = (hasMerchant ? 1.12 : 1) * (hasCharter ? 1.10 : 1);
+
+        if (tab === 'market') {
+          const rows = GOODS.filter(g => activePort.specialties.includes(g.id) || (activePort.high && activePort.high.includes(g.id)) || (state.cargo[g.id] && state.cargo[g.id].qty > 0) || activePort.dev >= 4).slice(0, 12);
+          box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="text-xs text-[#d6ceba]">舰队货舱：<strong class="font-num text-[#f2d588]">${tot.usedCargo} / ${tot.cargoCap}</strong> · 跨洲倒卖特产最高赚取 150%+ 利润</div>
+              <div class="text-xs text-emerald-300">低价产地标记 · 建议高价销往港自动计算</div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              ${rows.map(g => {
+                const rawP = computePrice(activePort, g);
+                const buyP = Math.round(rawP * buyDiscount);
+                const sellP = Math.round(rawP * sellBonus);
+                const owned = (state.cargo[g.id] && state.cargo[g.id].qty) || 0;
+                const avg = owned ? Math.round(state.cargo[g.id].avgCost) : 0;
+                const isCheap = activePort.cheap && activePort.cheap.includes(g.id);
+                const isHigh = activePort.high && activePort.high.includes(g.id);
+                const best = getBestSellPort(g.id);
+                return `
+                  <div class="glass-brass rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-bold text-sm text-[#f6f1e4]">${g.name}</span>
+                        ${isCheap ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-bold">特产低价</span>' : ''}
+                        ${isHigh ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/25 text-amber-200 font-bold">热销高价</span>' : ''}
+                        ${owned ? `<span class="text-[10px] font-num px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200">持有 ${owned}</span>` : ''}
+                      </div>
+                      <div class="text-[11px] text-[#c6bfa9] mt-0.5">买入 <strong class="font-num text-amber-200">${buyP}</strong> · 卖出 <strong class="font-num text-emerald-300">${sellP}</strong>${owned ? ` (均价 ${avg})` : ''}</div>
+                      <div class="text-[11px] text-sky-300/90 mt-0.5 truncate">▲ 推荐运往：${best.port.name} (约 ${Math.round(best.price * sellBonus)})</div>
+                    </div>
+                    <div class="flex flex-col gap-1 shrink-0">
+                      <button type="button" data-buy="${g.id}" data-price="${buyP}" class="btn-brass px-2.5 py-1 rounded-lg text-[11px] font-bold">买10</button>
+                      <button type="button" data-sell="${g.id}" data-price="${sellP}" class="btn-emerald px-2.5 py-1 rounded-lg text-[11px]" ${owned <= 0 ? 'disabled' : ''}>全卖</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          box.querySelectorAll('[data-buy]').forEach(btn => btn.onclick = () => {
+            const gId = btn.dataset.buy, pr = +btn.dataset.price;
+            const space = getFleetTotals().cargoCap - getFleetTotals().usedCargo;
+            const qty = Math.min(10, space, Math.floor(state.gold / pr));
+            if (qty <= 0) { toast('金币不足或货舱已满！', '#fda4af'); return; }
+            state.gold -= qty * pr;
+            const c = state.cargo[gId] || { qty: 0, avgCost: pr };
+            c.avgCost = ((c.qty * c.avgCost) + (qty * pr)) / (c.qty + qty);
+            c.qty += qty;
+            state.cargo[gId] = c;
+            state.stats.trades++;
+            Sound.coin();
+            saveGame();
+            renderPortTab('market');
+            updateTopHUD();
+          });
+          box.querySelectorAll('[data-sell]').forEach(btn => btn.onclick = () => {
+            const gId = btn.dataset.sell, pr = +btn.dataset.price;
+            const c = state.cargo[gId];
+            if (!c || c.qty <= 0) return;
+            const revenue = c.qty * pr;
+            const profit = Math.round(revenue - c.qty * c.avgCost);
+            state.gold += revenue;
+            state.stats.trades++;
+            if (profit > 0) {
+              state.stats.tradeProfit += profit;
+              state.fame += Math.max(5, Math.floor(profit / 85));
+            }
+            delete state.cargo[gId];
+            Sound.coin();
+            toast(`卖出成功！收入 ${revenue} 杜卡特${profit >= 0 ? `（净赚 +${profit}）` : ''}`, '#8ce3be');
+            saveGame();
+            renderPortTab('market');
+            updateTopHUD();
+          });
+        } else if (tab === 'shipyard') {
+          const flagship = state.fleet[0];
+          const needRepair = state.fleet.some(s => s.hp < getShipStats(s).maxHp);
+          const repCost = state.fleet.reduce((acc, s) => acc + Math.max(0, getShipStats(s).maxHp - s.hp) * 2, 0);
+
+          box.innerHTML = `
+            <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-[#f2d588]">当前旗舰：${flagship.name}（${getShipStats(flagship).base.name}）</div>
+                <div class="text-xs text-[#c6bfa9] mt-0.5">耐久 ${flagship.hp}/${getShipStats(flagship).maxHp} · 火力 ${getShipStats(flagship).guns} 门 · 载货 ${getShipStats(flagship).cargo} · 航速 ${(getShipStats(flagship).speed * 11).toFixed(1)} 节</div>
+              </div>
+              <button id="btnRepairAll" type="button" class="btn-emerald px-3.5 py-1.5 rounded-lg text-xs" ${!needRepair ? 'disabled' : ''}>
+                全舰队大修 (${repCost} 杜卡特)
+              </button>
+            </div>
+
+            <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">旗舰拟真组件改装（15–20 世纪技术演进）</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">
+              ${REFIT_MODULES.map(m => {
+                const lv = flagship.refits[m.key] || 0;
+                const maxed = lv >= m.levels.length - 1;
+                const cost = maxed ? 0 : m.cost[lv + 1];
+                return `
+                  <div class="glass-brass rounded-xl p-2.5 flex flex-col justify-between gap-2">
+                    <div>
+                      <div class="flex justify-between text-xs font-bold"><span class="text-[#f6f1e4]">${m.name}</span><span class="font-num text-amber-300">Lv.${lv}/4</span></div>
+                      <div class="text-xs text-sky-300 mt-1">${m.levels[lv]}</div>
+                      <div class="text-[11px] text-emerald-300 mt-0.5">${m.bonus(lv)}</div>
+                    </div>
+                    <button type="button" data-refit="${m.key}" data-cost="${cost}" class="btn-brass py-1.5 rounded-lg text-xs font-bold" ${maxed || state.gold < cost ? 'disabled' : ''}>
+                      ${maxed ? '已达顶级科技' : `升级至「${m.levels[lv + 1]}」· ${cost}`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">购置经典历史名舰（编队最多 4 艘）</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${SHIP_TYPES.filter(s => s.price > 0).map(s => {
+                const canBuy = state.gold >= s.price && state.fleet.length < 4;
+                return `
+                  <div class="glass-brass rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5"><span class="font-bold text-sm text-[#f6f1e4]">${s.name}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-amber-200">${s.era}</span></div>
+                      <div class="text-[11px] text-[#c6bfa9] mt-0.5">${s.desc}</div>
+                      <div class="text-[11px] text-sky-300 mt-0.5 font-num">耐久 ${s.hp} · 火力 ${s.guns} · 载货 ${s.cargo} · 航速 ${s.speed.toFixed(2)}x</div>
+                    </div>
+                    <button type="button" data-buyship="${s.id}" class="btn-brass btn-gold-solid px-2.5 py-1.5 rounded-lg text-xs shrink-0" ${!canBuy ? 'disabled' : ''}>${s.price.toLocaleString()}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          const repBtn = document.getElementById('btnRepairAll');
+          if (repBtn) repBtn.onclick = () => {
+            if (state.gold < repCost) { toast('金币不足！', '#fda4af'); return; }
+            state.gold -= repCost;
+            for (const s of state.fleet) s.hp = getShipStats(s).maxHp;
+            Sound.coin(); toast('全舰队焕然一新！', '#8ce3be');
+            saveGame(); renderPortTab('shipyard'); updateTopHUD();
+          };
+          box.querySelectorAll('[data-refit]').forEach(btn => btn.onclick = () => {
+            const key = btn.dataset.refit, cost = +btn.dataset.cost;
+            if (state.gold < cost) return;
+            state.gold -= cost;
+            flagship.refits[key] = (flagship.refits[key] || 0) + 1;
+            if (key === 'hull') flagship.hp = getShipStats(flagship).maxHp;
+            Sound.discover();
+            toast(`旗舰改装完成：${REFIT_MODULES.find(m => m.key === key).name} 升级！`, '#f2d588');
+            saveGame(); renderPortTab('shipyard'); updateTopHUD();
+          });
+          box.querySelectorAll('[data-buyship]').forEach(btn => btn.onclick = () => {
+            const st = SHIP_TYPES.find(x => x.id === btn.dataset.buyship);
+            if (!st || state.gold < st.price || state.fleet.length >= 4) return;
+            state.gold -= st.price;
+            state.fleet.unshift({
+              id: 'ship_' + Date.now(), typeId: st.id, name: `皇家${st.name}`,
+              hp: st.hp, maxHp: st.hp, crew: st.crew, maxCrew: st.crew,
+              refits: { hull: 0, sails: 0, cannons: 0, hold: 0, rudder: 0 }
+            });
+            state.fame += 120;
+            Sound.discover();
+            toast(`🎉 新旗舰「皇家${st.name}」正式入列！`, '#f2d588');
+            saveGame(); renderPortTab('shipyard'); updateTopHUD();
+          });
+        } else if (tab === 'tavern') {
+          box.innerHTML = `
+            <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-[#f2d588]">请全船水手畅饮朗姆酒</div>
+                <div class="text-xs text-[#c6bfa9]">提升全体士气至 100%，并打听附近尚未发现的奇观传闻！</div>
+              </div>
+              <button id="btnDrink" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-lg text-xs">畅饮打听 (120 杜卡特)</button>
+            </div>
+            <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">传奇航海士与干员招募</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${OFFICERS.map(o => {
+                const hired = state.officers.includes(o.id);
+                return `
+                  <div class="glass-brass rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-[#f6f1e4]">${o.name}</div>
+                      <div class="text-[11px] text-sky-300">${o.role} · ${o.buff}</div>
+                      <div class="text-xs text-[#c6bfa9] mt-0.5">${o.desc}</div>
+                    </div>
+                    <button type="button" data-hire="${o.id}" class="btn-brass ${hired ? '' : 'btn-gold-solid'} px-3 py-1.5 rounded-lg text-xs shrink-0" ${hired || state.gold < o.cost ? 'disabled' : ''}>
+                      ${hired ? '已在舰队' : `招募 ${o.cost}`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          document.getElementById('btnDrink').onclick = () => {
+            if (state.gold < 120) return;
+            state.gold -= 120;
+            state.morale = 100;
+            const unfound = WONDERS.find(w => !state.discoveredWonders.includes(w.id));
+            Sound.coin();
+            toast(unfound ? `酒馆传闻：前往 ${unfound.region} 寻找「${unfound.name}」！` : '全员士气高涨至 100%！', '#f2d588');
+            saveGame(); renderPortTab('tavern'); updateTopHUD();
+          };
+          box.querySelectorAll('[data-hire]').forEach(btn => btn.onclick = () => {
+            const o = OFFICERS.find(x => x.id === btn.dataset.hire);
+            if (!o || state.gold < o.cost) return;
+            state.gold -= o.cost;
+            state.officers.push(o.id);
+            state.fame += 75;
+            Sound.discover();
+            toast(`${o.name} 加入你的远洋舰队！`, '#8ce3be');
+            saveGame(); renderPortTab('tavern'); updateTopHUD();
+          });
+        } else if (tab === 'guild') {
+          const pending = state.discoveredWonders.filter(id => !state.turnedInWonders.includes(id));
+          const scholarMult = state.officers.includes('scholar') ? 1.35 : 1;
+          box.innerHTML = `
+            <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-[#f2d588]">皇家地理学会 · 奇观与博物院</div>
+                <div class="text-xs text-[#c6bfa9]">已发现奇观 <strong class="font-num text-emerald-300">${state.discoveredWonders.length}/${WONDERS.length}</strong> · 待呈报领赏 <strong class="font-num text-amber-300">${pending.length}</strong> 项</div>
+              </div>
+              ${pending.length > 0 ? `<button id="btnTurnInAll" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-lg text-xs">全部呈报领赏</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${WONDERS.map(w => {
+                const found = state.discoveredWonders.includes(w.id);
+                const done = state.turnedInWonders.includes(w.id);
+                return `
+                  <div class="glass-brass rounded-xl p-2.5 flex items-center justify-between gap-2 ${done ? 'border-emerald-400/50' : ''}">
+                    <div>
+                      <div class="font-bold text-sm ${found ? 'text-[#f2d588]' : 'text-[#9a9484]'}">${found ? w.name : '未知奇观 ???'}</div>
+                      <div class="text-[11px] text-sky-300">${w.region}</div>
+                      <div class="text-[11px] text-[#c6bfa9] mt-0.5">${found ? w.desc : '自由航行探索闪烁星标即可发现'}</div>
+                    </div>
+                    <span class="text-xs font-bold shrink-0 px-2 py-1 rounded-lg ${done ? 'bg-emerald-500/20 text-emerald-300' : (found ? 'bg-amber-400/20 text-amber-200' : 'bg-white/5 text-[#8a8370]')}">
+                      ${done ? '已收录' : (found ? `待领 ${Math.round(w.rewardGold * scholarMult)}` : '未发现')}
+                    </span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          const turnBtn = document.getElementById('btnTurnInAll');
+          if (turnBtn) turnBtn.onclick = () => {
+            let gSum = 0, fSum = 0;
+            for (const id of pending) {
+              const w = WONDERS.find(x => x.id === id);
+              state.turnedInWonders.push(id);
+              gSum += Math.round(w.rewardGold * scholarMult);
+              fSum += Math.round(w.rewardFame * scholarMult);
+            }
+            state.gold += gSum; state.fame += fSum;
+            Sound.discover();
+            toast(`呈报成功！获颁 +${gSum} 杜卡特与 +${fSum} 声望！`, '#f2d588');
+            saveGame(); renderPortTab('guild'); updateTopHUD();
+          };
+        } else if (tab === 'governor') {
+          const curDev = activePort.dev + (state.portDevBonus[activePort.id] || 0);
+          const investCost = 600 + curDev * 300;
+          const targets = PORTS.filter(p => p.id !== activePort.id).sort(() => Math.random() - 0.5).slice(0, 3);
+          box.innerHTML = `
+            <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-[#f2d588]">投资发展 ${activePort.name}（当前发展度 Lv.${curDev}）</div>
+                <div class="text-xs text-[#c6bfa9]">投资可永久提升本港繁华等级，获赠海量声望与王室勋章</div>
+              </div>
+              <button id="btnInvest" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-lg text-xs" ${state.gold < investCost ? 'disabled' : ''}>投资 ${investCost} 杜卡特</button>
+            </div>
+            <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">总督府航海委托（抵达目标港自动领取重奖）</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              ${targets.map(t => {
+                const nm = haversineNm(activePort.lat, activePort.lon, t.lat, t.lon);
+                const rGold = Math.round(520 + nm * 0.42);
+                const rFame = Math.round(85 + nm * 0.055);
+                const active = state.commissions.some(c => c.targetPortId === t.id);
+                return `
+                  <div class="glass-brass rounded-xl p-3 flex flex-col justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-[#f6f1e4]">出使 ${t.name}</div>
+                      <div class="text-[11px] text-sky-300 mt-0.5">${t.culture} · 直线航程约 ${nm.toLocaleString()} 海里</div>
+                      <div class="text-xs text-amber-200 mt-1">赏金：+${rGold.toLocaleString()} · 声望 +${rFame}</div>
+                    </div>
+                    <button type="button" data-comm="${t.id}" data-rg="${rGold}" data-rf="${rFame}" data-tname="${t.name}" class="btn-brass py-1.5 rounded-lg text-xs font-bold" ${active ? 'disabled' : ''}>
+                      ${active ? '已接取委托' : '接取王室委任'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          document.getElementById('btnInvest').onclick = () => {
+            if (state.gold < investCost) return;
+            state.gold -= investCost;
+            state.portDevBonus[activePort.id] = (state.portDevBonus[activePort.id] || 0) + 1;
+            state.fame += 140;
+            Sound.discover();
+            toast(`投资成功！${activePort.name} 繁华提升，声望 +140`, '#8ce3be');
+            saveGame(); renderPortTab('governor'); updateTopHUD();
+          };
+          box.querySelectorAll('[data-comm]').forEach(btn => btn.onclick = () => {
+            state.commissions.push({
+              title: `前往 ${btn.dataset.tname} 送达国书`,
+              targetPortId: btn.dataset.comm,
+              rewardGold: +btn.dataset.rg,
+              rewardFame: +btn.dataset.rf
+            });
+            Sound.bell();
+            toast(`已接取委托：前往 ${btn.dataset.tname}！`, '#f2d588');
+            saveGame(); renderPortTab('governor');
+          });
+        } else if (tab === 'supply') {
+          box.innerHTML = `
+            <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-[#f2d588]">远洋淡水与干粮补给（当前 ${Math.round(state.supplies)} 天）</div>
+                <div class="text-xs text-[#c6bfa9]">一趟补满 70 天续航，确保远征新大陆与东方无后顾之忧</div>
+              </div>
+              <button id="btnRefillSupply" type="button" class="btn-emerald px-4 py-1.5 rounded-lg text-xs">补满 70 天 (90 杜卡特)</button>
+            </div>
+            <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">传奇道具与航海秘宝坊</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${SHOP_ITEMS.map(it => {
+                const owned = state.items[it.id] || 0;
+                const locked = it.type === 'equip' && owned > 0;
+                return `
+                  <div class="glass-brass rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5"><span class="font-bold text-sm text-[#f6f1e4]">${it.name}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-amber-200">${it.type === 'equip' ? '永久宝物' : `持有 ${owned}`}</span></div>
+                      <div class="text-xs text-[#c6bfa9] mt-0.5">${it.desc}</div>
+                    </div>
+                    <button type="button" data-item="${it.id}" class="btn-brass ${locked ? '' : 'btn-gold-solid'} px-3 py-1.5 rounded-lg text-xs shrink-0" ${locked || state.gold < it.cost ? 'disabled' : ''}>
+                      ${locked ? '已拥有' : `购入 ${it.cost}`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          document.getElementById('btnRefillSupply').onclick = () => {
+            if (state.gold < 90) return;
+            state.gold -= 90; state.supplies = 70; state.morale = 100;
+            Sound.coin(); toast('淡水与干粮已补满 70 天！', '#8ce3be');
+            saveGame(); renderPortTab('supply'); updateTopHUD();
+          };
+          box.querySelectorAll('[data-item]').forEach(btn => btn.onclick = () => {
+            const it = SHOP_ITEMS.find(x => x.id === btn.dataset.item);
+            if (!it || state.gold < it.cost) return;
+            state.gold -= it.cost;
+            state.items[it.id] = (state.items[it.id] || 0) + 1;
+            Sound.discover(); toast(`获得道具：${it.name}！`, '#f2d588');
+            saveGame(); renderPortTab('supply'); updateTopHUD();
+          });
+        }
+      }
+
+      /* ==========================================================================
+         7. REAL-TIME TACTICAL FLEET SEA BATTLE (CANVAS + BROADSIDE CANNONS)
+         ========================================================================== */
+      const btCanvas = document.getElementById('battleCanvas');
+      const bctx = btCanvas.getContext('2d');
+      let bt = null;
+
+      function startNavalBattle(npc) {
+        currentMode = 'battle';
+        document.getElementById('battleView').classList.remove('hidden');
+        document.getElementById('portView').classList.add('hidden');
+        const tot = getFleetTotals();
+        const fs = tot.flagshipStats;
+        const bw = window.innerWidth, bh = window.innerHeight;
+        btCanvas.width = bw; btCanvas.height = bh;
+
+        bt = {
+          npc,
+          w: bw, h: bh,
+          ammo: 'round',
+          windAng: windAngle,
+          turnL: false, turnR: false, boost: false,
+          player: { x: bw * 0.28, y: bh * 0.56, ang: -0.1, speed: 95, maxSpeed: 115 * fs.speed, hp: tot.hp, maxHp: tot.maxHp, cd: 0, guns: tot.guns },
+          enemy: { x: bw * 0.72, y: bh * 0.44, ang: Math.PI - 0.1, speed: 82, hp: npc.power, maxHp: npc.power, cd: 1.6, burning: 0 },
+          shots: [],
+          fx: [],
+          time: 0
+        };
+        document.getElementById('btTitle').textContent = `舰队海战 · 对阵 ${npc.name}`;
+        document.getElementById('btEnemyName').textContent = npc.name;
+        document.getElementById('btPlayerName').textContent = `${state.fleet[0].name} 舰队`;
+        Sound.cannon();
+      }
+
+      function fireBroadside(side) {
+        if (!bt || currentMode !== 'battle' || bt.player.cd > 0) return;
+        const cdBase = state.officers.includes('gunner') ? 0.85 : 1.08;
+        bt.player.cd = cdBase;
+        const p = bt.player;
+        const dir = p.ang + (side === 'port' ? -Math.PI / 2 : Math.PI / 2);
+        const dmgMult = bt.ammo === 'fire' ? (state.items.greekfire > 0 ? 1.55 : 1.3) : (bt.ammo === 'round' ? 1.15 : 0.88);
+        const baseDmg = Math.max(36, Math.round(p.guns * 2.1 * dmgMult));
+        const volley = 5;
+        for (let i = 0; i < volley; i++) {
+          const offset = (i - 2) * 14;
+          const ox = p.x + Math.cos(p.ang) * offset;
+          const oy = p.y + Math.sin(p.ang) * offset;
+          bt.shots.push({
+            from: 'player', ammo: bt.ammo,
+            x: ox, y: oy,
+            vx: Math.cos(dir + (Math.random() - 0.5) * 0.14) * 420,
+            vy: Math.sin(dir + (Math.random() - 0.5) * 0.14) * 420,
+            dmg: Math.round(baseDmg / volley),
+            life: 1.6
+          });
+          bt.fx.push({ x: ox + Math.cos(dir) * 12, y: oy + Math.sin(dir) * 12, r: 10, color: '#fff3c4', life: 0.4 });
+        }
+        Sound.cannon();
+      }
+
+      function updateBattle(dt) {
+        if (!bt || currentMode !== 'battle') return;
+        bt.time += dt;
+        const p = bt.player, e = bt.enemy;
+        if (p.cd > 0) p.cd -= dt;
+        if (e.cd > 0) e.cd -= dt;
+        if (e.burning > 0) {
+          e.burning -= dt;
+          e.hp -= 12 * dt;
+        }
+
+        // Player turning & sailing
+        if (bt.turnL || keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) p.ang -= 1.65 * dt;
+        if (bt.turnR || keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) p.ang += 1.65 * dt;
+        const pSpd = (bt.boost || keysDown['ArrowUp'] || keysDown['w'] || keysDown['W']) ? p.maxSpeed : p.maxSpeed * 0.62;
+        p.x = Math.max(60, Math.min(bt.w - 60, p.x + Math.cos(p.ang) * pSpd * dt));
+        p.y = Math.max(85, Math.min(bt.h - 110, p.y + Math.sin(p.ang) * pSpd * dt));
+
+        // Enemy AI gently circles & exchanges broadsides
+        const desiredAng = Math.atan2(p.y - e.y, p.x - e.x) + Math.PI * 0.36;
+        let diff = desiredAng - e.ang;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        e.ang += Math.sign(diff) * Math.min(Math.abs(diff), 0.95 * dt);
+        e.x = Math.max(70, Math.min(bt.w - 70, e.x + Math.cos(e.ang) * e.speed * dt));
+        e.y = Math.max(95, Math.min(bt.h - 115, e.y + Math.sin(e.ang) * e.speed * dt));
+
+        if (e.cd <= 0) {
+          e.cd = 2.4;
+          const ang = Math.atan2(p.y - e.y, p.x - e.x);
+          for (let i = -1; i <= 1; i++) {
+            bt.shots.push({
+              from: 'enemy', ammo: 'round', x: e.x, y: e.y,
+              vx: Math.cos(ang + i * 0.14) * 290, vy: Math.sin(ang + i * 0.14) * 290,
+              dmg: Math.max(8, Math.round(e.maxHp * 0.045)), life: 2.0
+            });
+          }
+          Sound.cannon();
+        }
+
+        // Update cannonballs
+        for (let i = bt.shots.length - 1; i >= 0; i--) {
+          const s = bt.shots[i];
+          s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+          if (s.life <= 0) {
+            bt.fx.push({ x: s.x, y: s.y, r: 9, color: '#cfefff', life: 0.35 });
+            bt.shots.splice(i, 1);
+            continue;
+          }
+          if (s.from === 'player' && Math.hypot(s.x - e.x, s.y - e.y) < 34) {
+            e.hp -= s.dmg;
+            if (s.ammo === 'chain') e.speed = Math.max(38, e.speed - 12);
+            if (s.ammo === 'fire') e.burning = 3.5;
+            bt.fx.push({ x: s.x, y: s.y, r: 12, color: s.ammo === 'fire' ? '#fb923c' : '#fde047', life: 0.45 });
+            bt.shots.splice(i, 1);
+          } else if (s.from === 'enemy' && Math.hypot(s.x - p.x, s.y - p.y) < 32) {
+            p.hp = Math.max(0, p.hp - s.dmg);
+            bt.fx.push({ x: s.x, y: s.y, r: 11, color: '#f87171', life: 0.42 });
+            bt.shots.splice(i, 1);
+          }
+        }
+
+        for (let i = bt.fx.length - 1; i >= 0; i--) {
+          bt.fx[i].life -= dt; bt.fx[i].r += 16 * dt;
+          if (bt.fx[i].life <= 0) bt.fx.splice(i, 1);
+        }
+
+        // Sync Battle HUD
+        document.getElementById('btPlayerHpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+        document.getElementById('btPlayerHpBar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+        document.getElementById('btEnemyHpText').textContent = `${Math.ceil(Math.max(0, e.hp))}/${e.maxHp}`;
+        document.getElementById('btEnemyHpBar').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+
+        if (e.hp <= 0) endBattle(true);
+        else if (p.hp <= 0) endBattle(false);
+      }
+
+      function renderBattle() {
+        if (!bt || currentMode !== 'battle') return;
+        const { w, h } = bt;
+        // Shimmering ocean arena
+        const g = bctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#07223d'); g.addColorStop(0.5, '#0b3a63'); g.addColorStop(1, '#061a30');
+        bctx.fillStyle = g; bctx.fillRect(0, 0, w, h);
+
+        bctx.strokeStyle = 'rgba(186, 230, 253, 0.14)';
+        bctx.lineWidth = 2;
+        const off = (bt.time * 28) % 60;
+        for (let y = off - 60; y < h + 60; y += 60) {
+          bctx.beginPath();
+          for (let x = 0; x <= w; x += 50) bctx.lineTo(x, y + Math.sin(x * 0.02 + bt.time * 1.4) * 6);
+          bctx.stroke();
+        }
+
+        const drawShip = (s, color, isPlayer) => {
+          bctx.save();
+          bctx.translate(s.x, s.y);
+          bctx.rotate(s.ang + Math.PI / 2);
+          // Broadside firing range arcs for player
+          if (isPlayer) {
+            bctx.fillStyle = 'rgba(242, 213, 136, 0.05)';
+            bctx.strokeStyle = 'rgba(242, 213, 136, 0.22)';
+            bctx.lineWidth = 1;
+            bctx.beginPath(); bctx.moveTo(0, 0); bctx.arc(0, 0, 230, -0.35, 0.35); bctx.closePath(); bctx.fill(); bctx.stroke();
+            bctx.beginPath(); bctx.moveTo(0, 0); bctx.arc(0, 0, 230, Math.PI - 0.35, Math.PI + 0.35); bctx.closePath(); bctx.fill(); bctx.stroke();
+          }
+          // Hull
+          bctx.fillStyle = '#4f331d';
+          bctx.strokeStyle = '#d4af5f';
+          bctx.lineWidth = 2;
+          bctx.beginPath();
+          bctx.moveTo(0, -34); bctx.quadraticCurveTo(16, -6, 13, 28); bctx.lineTo(-13, 28); bctx.quadraticCurveTo(-16, -6, 0, -34);
+          bctx.closePath(); bctx.fill(); bctx.stroke();
+          // Billowing sails
+          bctx.fillStyle = color;
+          bctx.fillRect(-21, -12, 42, 9);
+          bctx.fillRect(-17, 6, 34, 8);
+          bctx.restore();
+        };
+
+        drawShip(bt.player, '#faf3e0', true);
+        // Draw player's real escort fleet ships in formation!
+        const escorts = Math.max(0, state.fleet.length - 1);
+        for (let i = 1; i <= escorts; i++) {
+          const side = i % 2 === 1 ? -1 : 1;
+          const rank = Math.ceil(i / 2);
+          const fx = bt.player.x + Math.cos(bt.player.ang + side * 2.1) * (66 * rank);
+          const fy = bt.player.y + Math.sin(bt.player.ang + side * 2.1) * (66 * rank);
+          drawShip({ x: fx, y: fy, ang: bt.player.ang }, '#e8f5ff', false);
+        }
+
+        drawShip(bt.enemy, bt.npc.kind === 'pirate' ? '#3a1a1d' : '#f59e0b', false);
+        // Enemy escort silhouette
+        const ex2 = bt.enemy.x + Math.cos(bt.enemy.ang + 2.2) * 68;
+        const ey2 = bt.enemy.y + Math.sin(bt.enemy.ang + 2.2) * 68;
+        drawShip({ x: ex2, y: ey2, ang: bt.enemy.ang }, bt.npc.kind === 'pirate' ? '#5c262b' : '#fbbf24', false);
+
+        // Tactical Wind Direction Arrow in top-right arena corner
+        bctx.save();
+        bctx.translate(w - 58, 96);
+        bctx.fillStyle = 'rgba(8,19,35,0.72)';
+        bctx.strokeStyle = 'rgba(212,175,95,0.5)';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath(); bctx.arc(0, 0, 26, 0, Math.PI * 2); bctx.fill(); bctx.stroke();
+        bctx.rotate(bt.windAng + Math.PI / 2);
+        bctx.fillStyle = '#57c1e8';
+        bctx.beginPath(); bctx.moveTo(0, -16); bctx.lineTo(6, 4); bctx.lineTo(0, 0); bctx.lineTo(-6, 4); bctx.closePath(); bctx.fill();
+        bctx.restore();
+
+        for (const s of bt.shots) {
+          bctx.fillStyle = s.ammo === 'fire' ? '#fb923c' : (s.from === 'player' ? '#fde047' : '#fb7185');
+          bctx.beginPath(); bctx.arc(s.x, s.y, s.ammo === 'fire' ? 5.5 : 4, 0, Math.PI * 2); bctx.fill();
+        }
+        for (const f of bt.fx) {
+          bctx.globalAlpha = Math.max(0, f.life * 2);
+          bctx.fillStyle = f.color;
+          bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); bctx.fill();
+        }
+        bctx.globalAlpha = 1;
+      }
+
+      function endBattle(victory) {
+        const npc = bt.npc;
+        state.fleet[0].hp = Math.max(40, Math.round((bt.player.hp / bt.player.maxHp) * getShipStats(state.fleet[0]).maxHp));
+        document.getElementById('battleView').classList.add('hidden');
+        currentMode = 'world';
+        if (victory) {
+          state.gold += npc.reward;
+          state.fame += 140;
+          state.stats.battlesWon++;
+          // Bonus loot!
+          state.items.repair_kit = (state.items.repair_kit || 0) + 1;
+          Sound.discover();
+          toast(`🏆 海战胜利！击溃 ${npc.name}，缴获 +${npc.reward} 杜卡特 & +1 修船木料`, '#f2d588');
+        } else {
+          state.morale = Math.max(40, state.morale - 15);
+          toast(`⚠ 旗舰受损撤离战场，请尽快前往附近港口维修`, '#fda4af');
+        }
+        bt = null;
+        saveGame();
+        updateTopHUD();
+      }
+
+      /* ==========================================================================
+         8. MODALS (FLEET, LOG/DISCOVERIES, REWARDS/ACHIEVEMENTS) & HUD
+         ========================================================================== */
+      function openModal(title, html) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('modalOverlay').classList.remove('hidden');
+      }
+
+      document.getElementById('btnCloseModal').onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
+
+      document.getElementById('btnQuickFleet').onclick = () => {
+        const tot = getFleetTotals();
+        const officersHtml = state.officers.length
+          ? state.officers.map(id => `<span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs">${OFFICERS.find(o => o.id === id).name}</span>`).join(' ')
+          : '<span class="text-[#9a9484] text-xs">尚未招募（可前往任意港口酒馆招募）</span>';
+        openModal('远洋舰队编成与货舱', `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">总耐久</div><div class="font-num font-bold text-base text-emerald-300">${tot.hp}/${tot.maxHp}</div></div>
+            <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">总火力</div><div class="font-num font-bold text-base text-amber-200">${tot.guns} 门</div></div>
+            <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">货舱</div><div class="font-num font-bold text-base text-sky-300">${tot.usedCargo}/${tot.cargoCap}</div></div>
+            <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">士气</div><div class="font-num font-bold text-base text-rose-300">${state.morale}%</div></div>
+          </div>
+          <div class="space-y-2 mt-2">
+            ${state.fleet.map((s, idx) => {
+              const st = getShipStats(s);
+              return `<div class="glass-brass rounded-xl p-3 flex justify-between items-center">
+                <div>
+                  <div class="font-bold text-[#f2d588]">${idx === 0 ? '★ 旗舰 · ' : ''}${s.name} <span class="text-xs text-[#c6bfa9]">(${st.base.name})</span></div>
+                  <div class="text-xs text-sky-300 font-num mt-0.5">耐久 ${s.hp}/${st.maxHp} · 火力 ${st.guns} · 载货 ${st.cargo} · 航速 ${(st.speed * 11).toFixed(1)} 节</div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="glass-brass rounded-xl p-3"><div class="font-bold text-[#f2d588] mb-1.5 text-xs">随舰传奇航海士</div><div class="flex flex-wrap gap-1.5">${officersHtml}</div></div>
+        `);
+      };
+
+      document.getElementById('btnQuickLog').onclick = () => {
+        openModal('航海日志 · 委托与世界发现', `
+          <div class="glass-brass rounded-xl p-3">
+            <div class="font-bold text-[#f2d588] text-xs mb-1">当前爵位：${getRankTitle()}（声望 ${state.fame}） · 已发现港口 ${state.discoveredPorts.length}/${PORTS.length} · 已发现奇观 ${state.discoveredWonders.length}/${WONDERS.length}</div>
+            <div class="text-xs text-[#c6bfa9]">提升声望即可跨越历史纪元：地理大发现 → 黄金商路霸权 → 启蒙星海远征 → 蒸汽与铁甲时代 → 环球现代舰队！</div>
+          </div>
+          <div class="font-bold text-[#f2d588] text-xs mt-2">当前王室委托 (${state.commissions.length})</div>
+          ${state.commissions.length ? state.commissions.map(c => `<div class="glass-brass rounded-xl p-2.5 flex justify-between text-xs"><span>${c.title}</span><span class="text-amber-200 font-num">+${c.rewardGold} / 声望+${c.rewardFame}</span></div>`).join('') : '<div class="text-xs text-[#9a9484]">暂无委任（前往港口总督府接取）</div>'}
+          <div class="font-bold text-[#f2d588] text-xs mt-2">已发现世界奇观</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${state.discoveredWonders.length ? state.discoveredWonders.map(id => {
+              const w = WONDERS.find(x => x.id === id);
+              return `<div class="glass-brass rounded-xl p-2 text-xs"><strong class="text-emerald-300">✦ ${w.name}</strong> <span class="text-[#c6bfa9]">(${w.region})</span></div>`;
+            }).join('') : '<div class="text-xs text-[#9a9484]">航行靠近大洋上的金色闪烁星标即可发现奇观</div>'}
+          </div>
+        `);
+      };
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      }
+
+      document.getElementById('btnQuickRewards').onclick = () => {
+        const dailyOk = state.lastDaily !== todayStr();
+        openModal('皇家奖励 · 每日补给与七海勋章', `
+          <div class="glass-brass rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-amber-200 text-sm">每日提督航海礼遇</div>
+              <div class="text-xs text-[#c6bfa9]">领取 +1,000 杜卡特、+1 鲜橙抗坏血酸补给、+1 紧急修船木料</div>
+            </div>
+            <button id="btnClaimDaily" type="button" class="btn-brass btn-gold-solid px-3.5 py-1.5 rounded-lg text-xs" ${!dailyOk ? 'disabled' : ''}>${dailyOk ? '立即领取' : '今日已领'}</button>
+          </div>
+          <div class="space-y-2">
+            ${ACHIEVEMENTS.map(a => {
+              const ok = a.check(state);
+              const claimed = !!state.claimedAch[a.id];
+              return `<div class="glass-brass rounded-xl p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm ${claimed ? 'text-emerald-300' : 'text-[#f6f1e4]'}">${a.name}</div>
+                  <div class="text-xs text-[#c6bfa9]">${a.desc}</div>
+                  <div class="text-xs text-amber-200 mt-0.5">赏金：+${a.rewardGold} 杜卡特 · 声望 +${a.rewardFame}</div>
+                </div>
+                <button type="button" data-ach="${a.id}" class="btn-brass ${ok && !claimed ? 'btn-gold-solid' : ''} px-3 py-1.5 rounded-lg text-xs" ${(!ok || claimed) ? 'disabled' : ''}>
+                  ${claimed ? '已领取' : (ok ? '领取勋章' : '未达成')}
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+        `);
+        const dBtn = document.getElementById('btnClaimDaily');
+        if (dBtn) dBtn.onclick = () => {
+          if (state.lastDaily === todayStr()) return;
+          state.lastDaily = todayStr();
+          state.gold += 1000;
+          state.items.citrus = (state.items.citrus || 0) + 1;
+          state.items.repair_kit = (state.items.repair_kit || 0) + 1;
+          Sound.discover(); toast('领取每日提督礼遇 +1,000 杜卡特！', '#f2d588');
+          saveGame(); updateTopHUD(); document.getElementById('btnQuickRewards').click();
+        };
+        document.querySelectorAll('[data-ach]').forEach(btn => btn.onclick = () => {
+          const a = ACHIEVEMENTS.find(x => x.id === btn.dataset.ach);
+          state.claimedAch[a.id] = true;
+          state.gold += a.rewardGold; state.fame += a.rewardFame;
+          Sound.discover(); toast(`获颁勋章「${a.name}」！+${a.rewardGold} 杜卡特`, '#f2d588');
+          saveGame(); updateTopHUD(); document.getElementById('btnQuickRewards').click();
+        });
+      };
+
+      function updateTopHUD() {
+        const era = getEra();
+        const tot = getFleetTotals();
+        const near = getNearestPort(0.06);
+        document.getElementById('eraBadge').textContent = era.name;
+        document.getElementById('dateDisplay').textContent = `${state.year}年 ${String(state.month).padStart(2, '0')}月 ${String(state.day).padStart(2, '0')}日 · ${near ? near.name + '附近' : '远洋航行中'}`;
+        document.getElementById('hudGold').textContent = state.gold.toLocaleString();
+        document.getElementById('hudFame').textContent = state.fame.toLocaleString();
+        document.getElementById('hudSupplies').textContent = `${Math.round(state.supplies)}天`;
+        document.getElementById('hudFleetHp').textContent = `${tot.hp}/${tot.maxHp}`;
+        document.getElementById('hudCoords').textContent = formatCoords(state.ship.nx, state.ship.ny);
+        document.getElementById('hudSpeed').textContent = `${state.ship.speed.toFixed(1)} 节`;
+        const wDeg = Math.round(((windAngle * 180 / Math.PI) + 360) % 360);
+        document.getElementById('windNeedle').style.transform = `rotate(${wDeg}deg)`;
+        const lat = (0.5 - state.ship.ny) * 180;
+        const lon = (state.ship.nx - 0.5) * 360;
+        document.getElementById('linkGoogleMaps').href = gmapUrlFor(lat, lon, 7);
+
+        let claimable = state.lastDaily !== todayStr() ? 1 : 0;
+        for (const a of ACHIEVEMENTS) if (!state.claimedAch[a.id] && a.check(state)) claimable++;
+        const rb = document.getElementById('rewardBadge');
+        rb.textContent = claimable;
+        rb.classList.toggle('hidden', claimable <= 0);
+        document.getElementById('logBadge').classList.toggle('hidden', state.discoveredWonders.length <= state.turnedInWonders.length);
+      }
+
+      /* ==========================================================================
+         9. EVENT BINDINGS & MAIN LOOP
+         ========================================================================== */
+      let chosenOrigin = 'portugal';
+      document.querySelectorAll('.origin-btn').forEach(btn => {
+        btn.onclick = () => {
+          chosenOrigin = btn.dataset.origin;
+          document.querySelectorAll('.origin-btn').forEach(b => b.classList.toggle('border-[#f2d588]', b === btn));
+        };
+      });
+
+      if (hasSavedArchive) document.getElementById('btnContinueGame').classList.remove('hidden');
+
+      document.getElementById('btnStartGame').onclick = () => {
+        Sound.unlock();
+        state = createNewState(chosenOrigin);
+        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.65; cam.targetZoom = 1.65;
+        document.getElementById('titleOverlay').classList.add('hidden');
+        currentMode = 'world';
+        saveGame();
+        Sound.bell();
+        const homeP = PORTS.find(p => p.id === state.discoveredPorts[0]);
+        toast(`欢迎登船！已自 ${homeP.name} 外海扬帆启航`, '#f2d588');
+        updateTopHUD();
+      };
+
+      document.getElementById('btnContinueGame').onclick = () => {
+        Sound.unlock();
+        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.75; cam.targetZoom = 1.75;
+        document.getElementById('titleOverlay').classList.add('hidden');
+        currentMode = 'world';
+        Sound.bell();
+        updateTopHUD();
+      };
+
+      document.getElementById('btnSetSail').onclick = () => {
+        document.getElementById('portView').classList.add('hidden');
+        currentMode = 'world';
+        Sound.bell();
+        updateTopHUD();
+      };
+
+      document.getElementById('btnDockNearest').onclick = (e) => {
+        const p = PORTS.find(x => x.id === e.currentTarget.dataset.portId);
+        if (p) enterPort(p);
+      };
+      document.getElementById('btnClosePortCard').onclick = () => { document.getElementById('portCard').classList.add('hidden'); selectedPort = null; };
+      document.getElementById('btnCancelAuto').onclick = () => { autopilot = null; state.ship.speed = 0; };
+
+      document.querySelectorAll('.port-tab').forEach(btn => btn.onclick = () => renderPortTab(btn.dataset.ptab));
+
+      document.getElementById('btnZoomIn').onclick = () => { cam.targetZoom = Math.min(4.2, cam.targetZoom * 1.32); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
+      document.getElementById('btnZoomOut').onclick = () => { cam.targetZoom = Math.max(0.95, cam.targetZoom / 1.32); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
+      document.getElementById('btnCenterShip').onclick = () => { cam.followShip = true; cam.targetZoom = 2.0; document.getElementById('zoomLabel').textContent = '2.0×'; };
+
+      document.getElementById('btnLayerMode').onclick = () => {
+        const order = ['nasa', 'live_gibs', 'parchment'];
+        const labels = { nasa: 'NASA卫星', live_gibs: '实况瓦片', parchment: '古典海图' };
+        state.layerMode = order[(order.indexOf(state.layerMode) + 1) % order.length];
+        document.getElementById('btnLayerMode').textContent = labels[state.layerMode];
+        toast(`已切换图层：${labels[state.layerMode]}`, '#7dd3fc');
+      };
+
+      document.getElementById('btnAudio').onclick = () => {
+        state.audioOn = !state.audioOn;
+        document.getElementById('btnAudio').textContent = state.audioOn ? '♫' : '✕';
+        saveGame();
+      };
+
+      // Battle controls
+      const bindHold = (id, fn) => {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', () => fn(true));
+        el.addEventListener('pointerup', () => fn(false));
+        el.addEventListener('pointerleave', () => fn(false));
+      };
+      bindHold('btTurnL', v => { if (bt) bt.turnL = v; });
+      bindHold('btTurnR', v => { if (bt) bt.turnR = v; });
+      bindHold('btSpeedUp', v => { if (bt) bt.boost = v; });
+
+      document.querySelectorAll('.ammo-btn').forEach(btn => btn.onclick = () => {
+        if (!bt) return;
+        bt.ammo = btn.dataset.ammo;
+        document.querySelectorAll('.ammo-btn').forEach(b => b.classList.toggle('btn-gold-solid', b === btn));
+      });
+      document.getElementById('btFirePort').onclick = () => fireBroadside('port');
+      document.getElementById('btFireStar').onclick = () => fireBroadside('star');
+      document.getElementById('btBoard').onclick = () => {
+        if (!bt) return;
+        const d = Math.hypot(bt.player.x - bt.enemy.x, bt.player.y - bt.enemy.y);
+        if (d < 150) {
+          bt.enemy.hp -= 55;
+          bt.player.hp = Math.max(10, bt.player.hp - 18);
+          Sound.cannon();
+          toast('接舷突击！重创敌舰甲板 -55', '#fde047');
+        } else {
+          toast('距离过远，请先靠近敌舰再发动接舷！', '#fda4af');
+        }
+      };
+      document.getElementById('btRepair').onclick = () => {
+        if (!bt) return;
+        if ((state.items.repair_kit || 0) > 0) {
+          state.items.repair_kit--;
+          bt.player.hp = Math.min(bt.player.maxHp, bt.player.hp + 150);
+          toast('使用紧急修船木料！恢复 150 耐久', '#8ce3be');
+          saveGame();
+        } else {
+          toast('没有修船木料了，请回港补充', '#fda4af');
+        }
+      };
+      document.getElementById('btFlee').onclick = () => {
+        if (!bt) return;
+        document.getElementById('battleView').classList.add('hidden');
+        currentMode = 'world';
+        bt = null;
+        toast('已成功脱离战圈！', '#bae6fd');
+      };
+
+      window.addEventListener('keydown', (e) => {
+        keysDown[e.key] = true;
+        if (currentMode === 'battle') {
+          if (e.key === 'q' || e.key === 'Q') fireBroadside('port');
+          if (e.key === 'e' || e.key === 'E') fireBroadside('star');
+        }
+      });
+      window.addEventListener('keyup', (e) => { keysDown[e.key] = false; });
+
+      // Main loop
+      let lastT = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        updateWorld(dt);
+        if (currentMode === 'world' || currentMode === 'title') renderWorld();
+        if (currentMode === 'battle') {
+          updateBattle(dt);
+          renderBattle();
+        }
+        requestAnimationFrame(loop);
+      }
+      updateTopHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
