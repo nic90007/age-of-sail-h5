@@ -225,16 +225,20 @@
       </div>
 
       <!-- Right: Quick System Controls -->
-      <div class="glass-brass pointer-events-auto rounded-xl px-2 py-1 flex items-center gap-1.5">
-        <button id="btnQuickFleet" type="button" class="btn-brass px-2.5 py-1 rounded-lg text-xs font-bold">舰队</button>
-        <button id="btnQuickLog" type="button" class="btn-brass px-2.5 py-1 rounded-lg text-xs font-bold relative">
+      <div class="glass-brass pointer-events-auto rounded-xl px-2 py-1 flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <button id="btnQuickFleet" type="button" class="btn-brass px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold">舰队</button>
+        <button id="btnQuickLog" type="button" class="btn-brass px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold relative">
           日志
           <span id="logBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
         </button>
-        <button id="btnQuickRewards" type="button" class="btn-brass btn-gold-solid px-2.5 py-1 rounded-lg text-xs relative">
+        <button id="btnQuickRewards" type="button" class="btn-brass btn-gold-solid px-2 sm:px-2.5 py-1 rounded-lg text-xs relative">
           奖励
           <span id="rewardBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center font-bold">1</span>
         </button>
+        <span class="hidden sm:inline-block w-px h-4 bg-white/20 mx-0.5"></span>
+        <button id="btnSaveGame" type="button" class="btn-emerald px-2 sm:px-2.5 py-1 rounded-lg text-xs" title="保存当前航行档案">保存</button>
+        <button id="btnRestartGame" type="button" class="btn-brass px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold" title="重新开始新航程">重新开始</button>
+        <button id="btnExitGame" type="button" class="btn-crimson px-2 sm:px-2.5 py-1 rounded-lg text-xs" title="退出至主界面">退出</button>
         <button id="btnAudio" type="button" class="btn-navy px-2 py-1 rounded-lg text-xs" title="海浪与音效开关">♫</button>
       </div>
     </header>
@@ -355,6 +359,9 @@
             <button id="btnContinueGame" type="button" class="hidden btn-navy px-6 py-3 rounded-xl text-sm font-bold">
               继续航行档案
             </button>
+            <a href="https://nic90007.github.io/" class="btn-brass px-4 py-3 rounded-xl text-xs sm:text-sm font-bold" title="返回读书与游戏小站主页">
+              返回小站主页
+            </a>
           </div>
         </div>
       </div>
@@ -381,14 +388,17 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div class="glass-brass rounded-xl px-3 py-1.5 text-xs font-num font-bold text-amber-200">
               ◈ <span id="portGold">3,200</span>
             </div>
-            <a id="portGmapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn-navy px-3 py-1.5 rounded-xl text-xs">
+            <button id="btnPortSave" type="button" class="btn-emerald px-2.5 py-1.5 rounded-xl text-xs">保存</button>
+            <button id="btnPortRestart" type="button" class="btn-brass px-2.5 py-1.5 rounded-xl text-xs font-bold">重新开始</button>
+            <button id="btnPortExit" type="button" class="btn-crimson px-2.5 py-1.5 rounded-xl text-xs">退出</button>
+            <a id="portGmapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn-navy px-2.5 py-1.5 rounded-xl text-xs">
               Google 卫星↗
             </a>
-            <button id="btnSetSail" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-xl text-xs sm:text-sm">
+            <button id="btnSetSail" type="button" class="btn-brass btn-gold-solid px-3.5 py-1.5 rounded-xl text-xs sm:text-sm">
               ⚓ 启航出海
             </button>
           </div>
@@ -2393,6 +2403,137 @@
         document.getElementById('btnAudio').textContent = state.audioOn ? '♫' : '✕';
         saveGame();
       };
+
+      // ---- Save / Restart / Exit Controls (accessible from both World HUD & Port View) ----
+      function handleManualSave() {
+        Sound.unlock();
+        saveGame();
+        hasSavedArchive = true;
+        document.getElementById('btnContinueGame').classList.remove('hidden');
+        Sound.coin();
+        const dateStr = `${state.year}年${String(state.month).padStart(2, '0')}月${String(state.day).padStart(2, '0')}日`;
+        toast(`✓ 已保存航行档案（${dateStr} · ${state.gold.toLocaleString()} 杜卡特）`, '#8ce3be');
+      }
+
+      function returnToTitle(discardUnsaved = false) {
+        if (discardUnsaved) {
+          try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.fleet && parsed.ship) {
+                state = { ...createNewState(parsed.origin || 'portugal'), ...parsed };
+                hasSavedArchive = true;
+              }
+            }
+          } catch {}
+        }
+        autopilot = null;
+        selectedPort = null;
+        bt = null;
+        state.ship.speed = 0;
+        document.getElementById('modalOverlay').classList.add('hidden');
+        document.getElementById('portView').classList.add('hidden');
+        document.getElementById('battleView').classList.add('hidden');
+        document.getElementById('portCard').classList.add('hidden');
+        document.getElementById('btnDockNearest').classList.add('hidden');
+        document.getElementById('titleOverlay').classList.remove('hidden');
+        if (hasSavedArchive) document.getElementById('btnContinueGame').classList.remove('hidden');
+        currentMode = 'title';
+        updateTopHUD();
+      }
+
+      function openRestartModal() {
+        Sound.unlock();
+        let restartOrigin = state.origin || 'portugal';
+        openModal('重新开始新航程', `
+          <div class="glass-brass rounded-xl p-3 text-xs text-[#d6ceba] leading-relaxed">
+            确认要放弃当前进度（<strong class="text-amber-200">${state.year}年${String(state.month).padStart(2, '0')}月 · ${state.gold.toLocaleString()} 杜卡特 · 声望 ${state.fame.toLocaleString()}</strong>）并重新开始一段全新航程吗？此操作将覆盖现有存档。
+          </div>
+          <div class="text-xs font-bold text-[#f2d588] mt-1">选择新航程出身</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" data-rorigin="portugal" class="rorigin-btn glass-brass rounded-xl p-2.5 text-left border-2 ${restartOrigin === 'portugal' ? 'border-[#f2d588]' : 'border-transparent'}">
+              <div class="text-xs font-bold text-[#f2d588]">航海探险家</div>
+              <div class="text-[11px] text-[#c6bfa9] mt-0.5">起航：里斯本 · 探索+25%</div>
+            </button>
+            <button type="button" data-rorigin="venice" class="rorigin-btn glass-brass rounded-xl p-2.5 text-left border-2 ${restartOrigin === 'venice' ? 'border-[#f2d588]' : 'border-transparent'}">
+              <div class="text-xs font-bold text-emerald-300">大商会巨贾</div>
+              <div class="text-[11px] text-[#c6bfa9] mt-0.5">起航：威尼斯 · 金币+1500</div>
+            </button>
+            <button type="button" data-rorigin="ming" class="rorigin-btn glass-brass rounded-xl p-2.5 text-left border-2 ${restartOrigin === 'ming' ? 'border-[#f2d588]' : 'border-transparent'}">
+              <div class="text-xs font-bold text-sky-300">东方宝船督造</div>
+              <div class="text-[11px] text-[#c6bfa9] mt-0.5">起航：泉州 · 火力+20%</div>
+            </button>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2 pt-2">
+            <button id="btnCancelRestart" type="button" class="btn-navy px-4 py-2 rounded-xl text-xs font-bold">取消</button>
+            <button id="btnConfirmRestart" type="button" class="btn-crimson px-5 py-2 rounded-xl text-xs font-bold">确认重新开始</button>
+          </div>
+        `);
+        document.querySelectorAll('.rorigin-btn').forEach(btn => {
+          btn.onclick = () => {
+            restartOrigin = btn.dataset.rorigin;
+            document.querySelectorAll('.rorigin-btn').forEach(b => b.classList.toggle('border-[#f2d588]', b === btn));
+          };
+        });
+        document.getElementById('btnCancelRestart').onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
+        document.getElementById('btnConfirmRestart').onclick = () => {
+          chosenOrigin = restartOrigin;
+          state = createNewState(restartOrigin);
+          autopilot = null;
+          selectedPort = null;
+          bt = null;
+          wakeTrail.length = 0;
+          cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.65; cam.targetZoom = 1.65;
+          document.getElementById('zoomLabel').textContent = '1.7×';
+          document.getElementById('modalOverlay').classList.add('hidden');
+          document.getElementById('portView').classList.add('hidden');
+          document.getElementById('battleView').classList.add('hidden');
+          document.getElementById('portCard').classList.add('hidden');
+          document.getElementById('titleOverlay').classList.add('hidden');
+          currentMode = 'world';
+          hasSavedArchive = true;
+          saveGame();
+          Sound.bell();
+          const homeP = PORTS.find(p => p.id === state.discoveredPorts[0]);
+          toast(`已重新启航！祝提督自 ${homeP.name} 一帆风顺`, '#f2d588');
+          updateTopHUD();
+        };
+      }
+
+      function openExitModal() {
+        Sound.unlock();
+        openModal('退出航行', `
+          <div class="glass-brass rounded-xl p-3 text-xs text-[#d6ceba] leading-relaxed">
+            当前航程：<strong class="text-amber-200">${state.year}年${String(state.month).padStart(2, '0')}月${String(state.day).padStart(2, '0')}日 · ${state.gold.toLocaleString()} 杜卡特 · 声望 ${state.fame.toLocaleString()}</strong>。<br />
+            请选择是否先保存进度再退回主界面：
+          </div>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2 pt-1">
+            <button id="btnExitSave" type="button" class="btn-emerald flex-1 py-2.5 px-4 rounded-xl text-xs font-bold">保存并退出至主界面</button>
+            <button id="btnExitNoSave" type="button" class="btn-crimson py-2.5 px-4 rounded-xl text-xs font-bold">不保存直接退出</button>
+            <button id="btnExitCancel" type="button" class="btn-navy py-2.5 px-4 rounded-xl text-xs font-bold">继续航行</button>
+          </div>
+          <div class="pt-2 border-t border-white/10 text-right">
+            <a href="https://nic90007.github.io/" class="text-xs text-sky-300 hover:underline">前往《读书与游戏小站》主页 ↗</a>
+          </div>
+        `);
+        document.getElementById('btnExitSave').onclick = () => {
+          saveGame();
+          hasSavedArchive = true;
+          Sound.coin();
+          returnToTitle(false);
+          toast('已保存航行档案并回到主界面', '#8ce3be');
+        };
+        document.getElementById('btnExitNoSave').onclick = () => {
+          returnToTitle(true);
+          toast('已退回主界面', '#bae6fd');
+        };
+        document.getElementById('btnExitCancel').onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
+      }
+
+      ['btnSaveGame', 'btnPortSave'].forEach(id => { document.getElementById(id).onclick = handleManualSave; });
+      ['btnRestartGame', 'btnPortRestart'].forEach(id => { document.getElementById(id).onclick = openRestartModal; });
+      ['btnExitGame', 'btnPortExit'].forEach(id => { document.getElementById(id).onclick = openExitModal; });
 
       // Battle controls
       const bindHold = (id, fn) => {
