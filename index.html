@@ -84,8 +84,12 @@
       font-weight: 800;
       box-shadow: 0 4px 14px rgba(212, 175, 95, 0.28), inset 0 1px 0 rgba(255,255,255,0.45);
     }
+    .btn-brass.btn-gold-solid:hover:not(:disabled),
     .btn-gold-solid:hover:not(:disabled) {
-      filter: brightness(1.08);
+      background: linear-gradient(180deg, #f3dc93 0%, #cca043 100%);
+      border-color: #fff2c4;
+      color: #1c1405;
+      filter: brightness(1.04);
     }
 
     .btn-navy {
@@ -1572,6 +1576,8 @@
          ========================================================================== */
       let activePort = null;
       let activePortTab = 'market';
+      let marketBuyMode = 50; // 10 | 50 | 100 | 'max' | 'custom'
+      let marketCustomQty = 25;
 
       function getPortImagePath(port) {
         if (getEra().modernPorts && port.dev >= 3) return './assets/port_modern.jpg';
@@ -1664,10 +1670,28 @@
 
         if (tab === 'market') {
           const rows = GOODS.filter(g => activePort.specialties.includes(g.id) || (activePort.high && activePort.high.includes(g.id)) || (state.cargo[g.id] && state.cargo[g.id].qty > 0) || activePort.dev >= 4).slice(0, 12);
+          const spaceNow = Math.max(0, tot.cargoCap - tot.usedCargo);
+          const activeQty = marketBuyMode === 'custom' ? Math.max(1, Math.min(9999, Math.floor(marketCustomQty) || 1)) : marketBuyMode;
+          const presetCls = (active) => active ? 'btn-brass btn-gold-solid px-2.5 py-1 rounded-lg text-[11px] font-bold' : 'btn-navy px-2.5 py-1 rounded-lg text-[11px]';
+
           box.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="text-xs text-[#d6ceba]">舰队货舱：<strong class="font-num text-[#f2d588]">${tot.usedCargo} / ${tot.cargoCap}</strong> · 跨洲倒卖特产最高赚取 150%+ 利润</div>
-              <div class="text-xs text-emerald-300">低价产地标记 · 建议高价销往港自动计算</div>
+            <div class="glass-brass rounded-xl p-2.5 mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-xs text-[#d6ceba]">
+                舰队货舱：<strong class="font-num text-[#f2d588]">${tot.usedCargo} / ${tot.cargoCap}</strong>
+                <span class="text-[#c6bfa9]">（剩余 ${spaceNow}）</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] text-[#c6bfa9]">单次买入：</span>
+                <button type="button" data-bmode="10" class="${presetCls(marketBuyMode === 10)}">×10</button>
+                <button type="button" data-bmode="50" class="${presetCls(marketBuyMode === 50)}">×50</button>
+                <button type="button" data-bmode="100" class="${presetCls(marketBuyMode === 100)}">×100</button>
+                <button type="button" data-bmode="max" class="${presetCls(marketBuyMode === 'max')}">买满</button>
+                <label class="flex items-center gap-1 text-[11px] text-[#c6bfa9] ml-0.5">
+                  <span>自定义</span>
+                  <input id="marketCustomInput" type="number" min="1" max="9999" inputmode="numeric" value="${marketCustomQty}"
+                    class="w-16 rounded-lg bg-[#09182c] border ${marketBuyMode === 'custom' ? 'border-[#f2d588] text-[#f2d588]' : 'border-[#d9b66a]/40 text-[#f6f1e4]'} px-2 py-1 text-[11px] font-num focus:outline-none focus:border-[#f2d588]" />
+                </label>
+              </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
               ${rows.map(g => {
@@ -1679,6 +1703,8 @@
                 const isCheap = activePort.cheap && activePort.cheap.includes(g.id);
                 const isHigh = activePort.high && activePort.high.includes(g.id);
                 const best = getBestSellPort(g.id);
+                const maxBuyable = Math.max(0, Math.min(spaceNow, Math.floor(state.gold / buyP)));
+                const buyLabel = marketBuyMode === 'max' ? `买满(${maxBuyable})` : `买${activeQty}`;
                 return `
                   <div class="glass-brass rounded-xl p-2.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
@@ -1692,7 +1718,10 @@
                       <div class="text-[11px] text-sky-300/90 mt-0.5 truncate">▲ 推荐运往：${best.port.name} (约 ${Math.round(best.price * sellBonus)})</div>
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
-                      <button type="button" data-buy="${g.id}" data-price="${buyP}" class="btn-brass px-2.5 py-1 rounded-lg text-[11px] font-bold">买10</button>
+                      <div class="flex items-center gap-1">
+                        <button type="button" data-buy="${g.id}" data-price="${buyP}" data-name="${g.name}" class="btn-brass px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap" ${maxBuyable <= 0 ? 'disabled' : ''}>${buyLabel}</button>
+                        ${marketBuyMode !== 'max' ? `<button type="button" data-buymax="${g.id}" data-price="${buyP}" data-name="${g.name}" class="btn-navy px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap" title="一键买满剩余货舱或金币上限" ${maxBuyable <= 0 ? 'disabled' : ''}>全买</button>` : ''}
+                      </div>
                       <button type="button" data-sell="${g.id}" data-price="${sellP}" class="btn-emerald px-2.5 py-1 rounded-lg text-[11px]" ${owned <= 0 ? 'disabled' : ''}>全卖</button>
                     </div>
                   </div>
@@ -1700,21 +1729,63 @@
               }).join('')}
             </div>
           `;
-          box.querySelectorAll('[data-buy]').forEach(btn => btn.onclick = () => {
-            const gId = btn.dataset.buy, pr = +btn.dataset.price;
-            const space = getFleetTotals().cargoCap - getFleetTotals().usedCargo;
-            const qty = Math.min(10, space, Math.floor(state.gold / pr));
-            if (qty <= 0) { toast('金币不足或货舱已满！', '#fda4af'); return; }
-            state.gold -= qty * pr;
+
+          const execBuy = (gId, gName, pr, reqQty) => {
+            const ft = getFleetTotals();
+            const space = Math.max(0, ft.cargoCap - ft.usedCargo);
+            const afford = Math.floor(state.gold / pr);
+            const qty = Math.min(reqQty, space, afford);
+            if (qty <= 0) { toast(space <= 0 ? '货舱已满！请先卸载或改装扩容' : '金币不足！', '#fda4af'); return; }
+            const cost = qty * pr;
+            state.gold -= cost;
             const c = state.cargo[gId] || { qty: 0, avgCost: pr };
-            c.avgCost = ((c.qty * c.avgCost) + (qty * pr)) / (c.qty + qty);
+            c.avgCost = ((c.qty * c.avgCost) + cost) / (c.qty + qty);
             c.qty += qty;
             state.cargo[gId] = c;
             state.stats.trades++;
             Sound.coin();
+            toast(`购入 ${qty} 单位【${gName}】，花费 ${cost.toLocaleString()} 杜卡特`, '#f2d588');
             saveGame();
             renderPortTab('market');
             updateTopHUD();
+          };
+
+          box.querySelectorAll('[data-bmode]').forEach(btn => btn.onclick = () => {
+            const v = btn.dataset.bmode;
+            marketBuyMode = v === 'max' ? 'max' : +v;
+            renderPortTab('market');
+          });
+          const customInput = document.getElementById('marketCustomInput');
+          if (customInput) {
+            customInput.onfocus = () => {
+              if (marketBuyMode !== 'custom') {
+                marketBuyMode = 'custom';
+                box.querySelectorAll('[data-bmode]').forEach(b => {
+                  b.className = 'btn-navy px-2.5 py-1 rounded-lg text-[11px]';
+                });
+                customInput.classList.add('border-[#f2d588]', 'text-[#f2d588]');
+                customInput.classList.remove('border-[#d9b66a]/40', 'text-[#f6f1e4]');
+                const q = Math.max(1, Math.min(9999, Math.floor(+customInput.value) || 1));
+                box.querySelectorAll('[data-buy]').forEach(b => { b.textContent = `买${q}`; });
+              }
+            };
+            customInput.oninput = () => {
+              const raw = Math.floor(+customInput.value);
+              if (raw > 0) {
+                marketCustomQty = Math.min(9999, raw);
+                marketBuyMode = 'custom';
+                box.querySelectorAll('[data-buy]').forEach(b => { b.textContent = `买${marketCustomQty}`; });
+              }
+            };
+          }
+          box.querySelectorAll('[data-buy]').forEach(btn => btn.onclick = () => {
+            const req = marketBuyMode === 'max'
+              ? 999999
+              : (marketBuyMode === 'custom' ? Math.max(1, Math.min(9999, Math.floor(+(customInput ? customInput.value : marketCustomQty)) || 1)) : marketBuyMode);
+            execBuy(btn.dataset.buy, btn.dataset.name, +btn.dataset.price, req);
+          });
+          box.querySelectorAll('[data-buymax]').forEach(btn => btn.onclick = () => {
+            execBuy(btn.dataset.buymax, btn.dataset.name, +btn.dataset.price, 999999);
           });
           box.querySelectorAll('[data-sell]').forEach(btn => btn.onclick = () => {
             const gId = btn.dataset.sell, pr = +btn.dataset.price;
