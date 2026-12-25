@@ -375,7 +375,11 @@
     <div id="portView" class="hidden fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#06101e]">
       <!-- Animated Photorealistic Port Panorama Background -->
       <div class="relative h-[42vh] sm:h-[44vh] min-h-[210px] w-full overflow-hidden border-b border-[#d4af5f]/50 shrink-0">
-        <img id="portBgImg" src="./assets/port_europe.jpg" alt="港口全景" class="port-bg-anim w-full h-full object-cover" />
+        <img id="portBgEurope" src="./assets/port_europe.jpg" alt="欧洲港口全景" class="port-bg-anim w-full h-full object-cover" />
+        <img id="portBgOriental" src="./assets/port_oriental.jpg" alt="东方港口全景" class="hidden port-bg-anim w-full h-full object-cover" />
+        <img id="portBgArabia" src="./assets/port_arabia.jpg" alt="阿拉伯港口全景" class="hidden port-bg-anim w-full h-full object-cover" />
+        <img id="portBgTropical" src="./assets/port_tropical.jpg" alt="热带港口全景" class="hidden port-bg-anim w-full h-full object-cover" />
+        <img id="portBgModern" src="./assets/port_modern.jpg" alt="现代港口全景" class="hidden port-bg-anim w-full h-full object-cover" />
         <div class="water-glint pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#f2d588]/20 via-transparent to-transparent"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-[#071324] via-transparent to-[#071324]/55"></div>
 
@@ -1114,10 +1118,24 @@
       };
       mapImg.src = './assets/world_map.jpg';
 
-      // Land mask sampler from NASA Blue Marble image (smooth coastal navigation!)
+      // Land mask + 240x135 navigable ocean grid (single source of truth for ship & A* pathfinder)
       let maskCanvas = null, maskCtx = null;
       const MASK_W = 480, MASK_H = 270;
+      const NAV_W = 240, NAV_H = 135;
       let maskData = null;
+      let navGrid = null; // Uint8Array(NAV_W * NAV_H): 1 = navigable sea, 0 = land
+      let navNearLand = null; // Uint8Array: 1 if adjacent to land (encourages open-ocean curves)
+
+      function rawPixelIsSea(nx, ny) {
+        if (!maskData) return true;
+        const x = Math.max(0, Math.min(MASK_W - 1, Math.floor((((nx % 1) + 1) % 1) * MASK_W)));
+        const y = Math.max(0, Math.min(MASK_H - 1, Math.floor(ny * MASK_H)));
+        const idx = (y * MASK_W + x) * 4;
+        const r = maskData[idx], g = maskData[idx + 1], b = maskData[idx + 2];
+        const brightness = (r + g + b) / 3;
+        if (brightness > 215) return false; // Polar ice
+        return b > r + 10 && b > g - 8;
+      }
 
       function buildLandMask() {
         maskCanvas = document.createElement('canvas');
@@ -1130,36 +1148,231 @@
         } catch {
           maskData = null;
         }
+        if (maskData) {
+          navGrid = new Uint8Array(NAV_W * NAV_H);
+          for (let y = 0; y < NAV_H; y++) {
+            for (let x = 0; x < NAV_W; x++) {
+              navGrid[y * NAV_W + x] = rawPixelIsSea((x + 0.5) / NAV_W, (y + 0.5) / NAV_H) ? 1 : 0;
+            }
+          }
+          const openCell = (x, y) => {
+            if (y >= 0 && y < NAV_H) navGrid[y * NAV_W + (((x % NAV_W) + NAV_W) % NAV_W)] = 1;
+          };
+          // Ensure narrow real-world natural straits stay passable on the 240x135 grid:
+          // 1) Strait of Gibraltar (Atlantic <-> Mediterranean)
+          for (let x = 114; x <= 121; x++) openCell(x, 46);
+          for (let x = 118; x <= 121; x++) openCell(x, 45);
+          // 2) Strait of Otranto / Adriatic Sea (Venice <-> Mediterranean)
+          for (let y = 40; y <= 44; y++) { openCell(129, y); openCell(130, y); }
+          // 3) Dardanelles / Aegean Sea (Istanbul <-> Mediterranean)
+          for (let y = 42; y <= 46; y++) { openCell(136, y); openCell(137, y); }
+          openCell(138, 42); openCell(138, 43);
+          // 4) Bab-el-Mandeb (Red Sea / Aden <-> Indian Ocean)
+          for (let x = 147; x <= 149; x++) { openCell(x, 63); openCell(x, 64); }
+
+          navNearLand = new Uint8Array(NAV_W * NAV_H);
+          for (let y = 0; y < NAV_H; y++) {
+            for (let x = 0; x < NAV_W; x++) {
+              const i = y * NAV_W + x;
+              if (!navGrid[i]) continue;
+              const l = navGrid[y * NAV_W + ((x - 1 + NAV_W) % NAV_W)];
+              const r = navGrid[y * NAV_W + ((x + 1) % NAV_W)];
+              const u = y > 0 ? navGrid[(y - 1) * NAV_W + x] : 0;
+              const d = y < NAV_H - 1 ? navGrid[(y + 1) * NAV_W + x] : 0;
+              navNearLand[i] = (!l || !r || !u || !d) ? 1 : 0;
+            }
+          }
+        } else {
+          navGrid = null;
+          navNearLand = null;
+        }
         ensureShipAtSea();
       }
 
       function isSea(nx, ny) {
-        if (!maskData) return true;
-        const x = Math.max(0, Math.min(MASK_W - 1, Math.floor(((nx % 1) + 1) % 1 * MASK_W)));
-        const y = Math.max(0, Math.min(MASK_H - 1, Math.floor(ny * MASK_H)));
-        const idx = (y * MASK_W + x) * 4;
-        const r = maskData[idx], g = maskData[idx + 1], b = maskData[idx + 2];
-        // NASA Blue Marble ocean pixels have distinctly strong blue vs red/green (and aren't bright white ice)
-        const brightness = (r + g + b) / 3;
-        if (brightness > 215) return false; // Polar ice
-        return b > r + 10 && b > g - 8;
+        if (!navGrid) return rawPixelIsSea(nx, ny);
+        const gx = Math.floor((((nx % 1) + 1) % 1) * NAV_W);
+        const gy = Math.max(0, Math.min(NAV_H - 1, Math.floor(ny * NAV_H)));
+        return navGrid[gy * NAV_W + gx] === 1;
+      }
+
+      function isLineClearSea(ax, ay, bx, by, strict = true) {
+        let dx = bx - ax;
+        if (dx > 0.5) dx -= 1;
+        if (dx < -0.5) dx += 1;
+        const dy = by - ay;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(4, Math.ceil(dist * NAV_W * 4));
+        const off = strict ? 0.0022 : 0;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const tx = (((ax + dx * t) % 1) + 1) % 1;
+          const ty = ay + dy * t;
+          if (!isSea(tx, ty)) return false;
+          if (strict && (!isSea(tx + off, ty) || !isSea(tx - off, ty) || !isSea(tx, ty + off) || !isSea(tx, ty - off))) return false;
+        }
+        return true;
       }
 
       function findNearestSea(nx, ny, maxRadius = 0.08) {
-        if (!maskData || isSea(nx, ny)) return { nx: ((nx % 1) + 1) % 1, ny: Math.max(0.08, Math.min(0.88, ny)) };
+        const wnx = ((nx % 1) + 1) % 1;
+        const cny = Math.max(0.08, Math.min(0.88, ny));
+        if (!navGrid || isSea(wnx, cny)) return { nx: wnx, ny: cny };
         for (let r = 0.004; r <= maxRadius; r += 0.004) {
           for (let i = 0; i < 36; i++) {
             const a = i * (Math.PI * 2 / 36);
-            const tx = ((nx + Math.cos(a) * r) + 1) % 1;
-            const ty = Math.max(0.08, Math.min(0.88, ny + Math.sin(a) * r));
+            const tx = ((wnx + Math.cos(a) * r) + 1) % 1;
+            const ty = Math.max(0.08, Math.min(0.88, cny + Math.sin(a) * r));
             if (isSea(tx, ty)) return { nx: tx, ny: ty };
           }
         }
-        return { nx: ((nx % 1) + 1) % 1, ny: Math.max(0.08, Math.min(0.88, ny)) };
+        return { nx: wnx, ny: cny };
+      }
+
+      function nearestNavCell(nx, ny) {
+        const wnx = ((nx % 1) + 1) % 1;
+        const gx = Math.floor(wnx * NAV_W);
+        const gy = Math.max(0, Math.min(NAV_H - 1, Math.floor(ny * NAV_H)));
+        if (!navGrid || navGrid[gy * NAV_W + gx]) return { x: gx, y: gy };
+        for (let r = 1; r <= 20; r++) {
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+              const tx = (gx + dx + NAV_W) % NAV_W;
+              const ty = gy + dy;
+              if (ty >= 0 && ty < NAV_H && navGrid[ty * NAV_W + tx]) return { x: tx, y: ty };
+            }
+          }
+        }
+        return { x: gx, y: gy };
+      }
+
+      function findSeaPath(startNx, startNy, goalNx, goalNy, doSmooth = true) {
+        const wStart = ((startNx % 1) + 1) % 1;
+        const wGoal = ((goalNx % 1) + 1) % 1;
+        if (!navGrid || (doSmooth && isLineClearSea(wStart, startNy, wGoal, goalNy, true))) {
+          return [{ nx: wGoal, ny: goalNy }];
+        }
+        const s = nearestNavCell(wStart, startNy);
+        const g = nearestNavCell(wGoal, goalNy);
+        const startIdx = s.y * NAV_W + s.x;
+        const goalIdx = g.y * NAV_W + g.x;
+        if (startIdx === goalIdx) return [{ nx: wGoal, ny: goalNy }];
+
+        const N = NAV_W * NAV_H;
+        const gScore = new Float32Array(N);
+        gScore.fill(1e9);
+        const cameFrom = new Int32Array(N);
+        cameFrom.fill(-1);
+        const closed = new Uint8Array(N);
+
+        const h = (x, y) => {
+          let dx = Math.abs(x - g.x);
+          if (dx > NAV_W / 2) dx = NAV_W - dx;
+          return Math.hypot(dx, y - g.y);
+        };
+
+        // Tiny binary min-heap for fast global A* (<15ms even across entire Earth)
+        const heapF = [], heapIdx = [];
+        const push = (f, idx) => {
+          let i = heapF.length;
+          heapF.push(f); heapIdx.push(idx);
+          while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (heapF[p] <= heapF[i]) break;
+            [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
+            [heapIdx[p], heapIdx[i]] = [heapIdx[i], heapIdx[p]];
+            i = p;
+          }
+        };
+        const pop = () => {
+          const top = heapIdx[0];
+          const lf = heapF.pop(), li = heapIdx.pop();
+          if (heapF.length) {
+            heapF[0] = lf; heapIdx[0] = li;
+            let i = 0;
+            while (true) {
+              let sm = i, l = i * 2 + 1, r = i * 2 + 2;
+              if (l < heapF.length && heapF[l] < heapF[sm]) sm = l;
+              if (r < heapF.length && heapF[r] < heapF[sm]) sm = r;
+              if (sm === i) break;
+              [heapF[i], heapF[sm]] = [heapF[sm], heapF[i]];
+              [heapIdx[i], heapIdx[sm]] = [heapIdx[sm], heapIdx[i]];
+              i = sm;
+            }
+          }
+          return top;
+        };
+
+        gScore[startIdx] = 0;
+        push(h(s.x, s.y), startIdx);
+        const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+        let found = false;
+
+        while (heapF.length) {
+          const cur = pop();
+          if (closed[cur]) continue;
+          if (cur === goalIdx) { found = true; break; }
+          closed[cur] = 1;
+          const cx = cur % NAV_W;
+          const cy = (cur / NAV_W) | 0;
+          const baseG = gScore[cur];
+
+          for (let d = 0; d < 8; d++) {
+            const dx = dirs[d][0], dy = dirs[d][1];
+            const nx = (cx + dx + NAV_W) % NAV_W;
+            const ny = cy + dy;
+            if (ny < 4 || ny >= NAV_H - 4) continue;
+            const ni = ny * NAV_W + nx;
+            if (!navGrid[ni] || closed[ni]) continue;
+            if (dx !== 0 && dy !== 0 && (!navGrid[cy * NAV_W + nx] || !navGrid[ny * NAV_W + cx])) continue;
+            const stepCost = dirs[d][2] + (navNearLand && navNearLand[ni] ? 0.45 : 0);
+            const ng = baseG + stepCost;
+            if (ng < gScore[ni]) {
+              gScore[ni] = ng;
+              cameFrom[ni] = cur;
+              push(ng + h(nx, ny), ni);
+            }
+          }
+        }
+
+        if (!found) return null;
+        const raw = [];
+        let cur = goalIdx;
+        while (cur !== -1 && cur !== startIdx) {
+          raw.push({ nx: ((cur % NAV_W) + 0.5) / NAV_W, ny: (((cur / NAV_W) | 0) + 0.5) / NAV_H });
+          cur = cameFrom[cur];
+        }
+        raw.reverse();
+        if (raw.length === 0) return [{ nx: wGoal, ny: goalNy }];
+        if (!doSmooth) {
+          raw[raw.length - 1] = { nx: wGoal, ny: goalNy };
+          return raw;
+        }
+
+        // Strict line-of-sight smoothing (never shaves corners of tight straits!)
+        const smooth = [];
+        let anchor = { nx: wStart, ny: startNy };
+        let idx = 0;
+        while (idx < raw.length) {
+          let furthest = idx;
+          const maxLook = Math.min(raw.length - 1, idx + 28);
+          for (let j = maxLook; j > idx; j--) {
+            if (isLineClearSea(anchor.nx, anchor.ny, raw[j].nx, raw[j].ny, true)) {
+              furthest = j;
+              break;
+            }
+          }
+          smooth.push(raw[furthest]);
+          anchor = raw[furthest];
+          idx = furthest + 1;
+        }
+        smooth[smooth.length - 1] = { nx: wGoal, ny: goalNy };
+        return smooth;
       }
 
       function ensureShipAtSea() {
-        if (!maskData || !state || !state.ship) return;
+        if (!navGrid || !state || !state.ship) return;
         if (!isSea(state.ship.nx, state.ship.ny)) {
           const safe = findNearestSea(state.ship.nx, state.ship.ny);
           state.ship.nx = safe.nx;
@@ -1167,14 +1380,48 @@
         }
       }
 
+      function startAutopilot(goalNx, goalNy, targetPort = null, label = '') {
+        ensureShipAtSea();
+        const safe = targetPort ? findNearestSea(goalNx, goalNy) : { nx: ((goalNx % 1) + 1) % 1, ny: goalNy };
+        if (!targetPort && navGrid && !isSea(safe.nx, safe.ny)) {
+          toast('所选位置为陆地，请点击海域或港口航行', '#f2d588');
+          return false;
+        }
+        const path = findSeaPath(state.ship.nx, state.ship.ny, safe.nx, safe.ny);
+        if (!path || path.length === 0) {
+          toast('当前无法规划海路抵达该位置，请尝试绕行', '#fda4af');
+          return false;
+        }
+        autopilot = {
+          targetPort,
+          nx: safe.nx,
+          ny: safe.ny,
+          waypoints: path,
+          label: label || (targetPort ? targetPort.name : formatCoords(safe.nx, safe.ny))
+        };
+        document.getElementById('portCard').classList.add('hidden');
+        selectedPort = null;
+        Sound.bell();
+        return true;
+      }
+
       // Camera state for smooth zoom & pan
       const cam = {
         cx: 0.50,
         cy: 0.38,
-        zoom: 1.55,
-        targetZoom: 1.55,
-        followShip: false
+        zoom: 1.6,
+        targetZoom: 1.6,
+        followShip: true
       };
+
+      function clampWorldCam() {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const baseScale = Math.max(vw / 1.0, vh / 0.5625);
+        const mapH = baseScale * cam.zoom * (9 / 16);
+        const halfH = Math.min(0.5, vh / (2 * mapH));
+        cam.cx = ((cam.cx % 1) + 1) % 1;
+        cam.cy = Math.max(halfH, Math.min(1 - halfH, cam.cy));
+      }
 
       // Dynamic Ocean Fleets (Pirates & Merchants — firmly offshore in open sea)
       const npcFleets = [
@@ -1322,11 +1569,15 @@
           c.nx = (c.nx + c.speed * dt) % 1;
         }
 
-        // Patrol NPC Fleets
+        // Patrol NPC Fleets (keep strictly on water pixels)
         for (const npc of npcFleets) {
           npc.ang += dt * 0.35;
-          npc.nx = ((npc.homeNx + Math.cos(npc.ang) * 0.022) + 1) % 1;
-          npc.ny = npc.homeNy + Math.sin(npc.ang * 1.4) * 0.011;
+          const tnx = ((npc.homeNx + Math.cos(npc.ang) * 0.022) + 1) % 1;
+          const tny = npc.homeNy + Math.sin(npc.ang * 1.4) * 0.011;
+          if (!navGrid || isSea(tnx, tny)) {
+            npc.nx = tnx;
+            npc.ny = tny;
+          }
         }
 
         if (currentMode !== 'world') return;
@@ -1338,13 +1589,28 @@
         let moving = false;
 
         if (autopilot) {
-          let dx = autopilot.nx - state.ship.nx;
+          const wps = autopilot.waypoints && autopilot.waypoints.length ? autopilot.waypoints : [{ nx: autopilot.nx, ny: autopilot.ny }];
+          let curWp = wps[0];
+          let dx = curWp.nx - state.ship.nx;
           if (dx > 0.5) dx -= 1;
           if (dx < -0.5) dx += 1;
-          const dy = autopilot.ny - state.ship.ny;
-          const dist = Math.hypot(dx, dy);
-          const arrivalR = autopilot.targetPort ? 0.022 : 0.014;
-          if (dist < arrivalR) {
+          let dy = curWp.ny - state.ship.ny;
+          let dist = Math.hypot(dx, dy);
+
+          // Advance through intermediate waypoints smoothly
+          while (wps.length > 1 && dist < 0.011) {
+            wps.shift();
+            curWp = wps[0];
+            dx = curWp.nx - state.ship.nx;
+            if (dx > 0.5) dx -= 1;
+            if (dx < -0.5) dx += 1;
+            dy = curWp.ny - state.ship.ny;
+            dist = Math.hypot(dx, dy);
+          }
+
+          const isFinal = wps.length === 1;
+          const arrivalR = isFinal ? (autopilot.targetPort ? 0.015 : 0.010) : 0.011;
+          if (isFinal && dist < arrivalR) {
             const p = autopilot.targetPort;
             autopilot = null;
             state.ship.speed = 0;
@@ -1361,31 +1627,34 @@
             const nextNx = ((state.ship.nx + (dx / dist) * step) + 1) % 1;
             const nextNy = Math.max(0.08, Math.min(0.88, state.ship.ny + (dy / dist) * step));
             let movedThisStep = false;
-            // Smart ocean steering: prefer open sea, else try sliding along coast or tangential arcs
-            if (isSea(nextNx, nextNy) || dist < 0.024) {
+            if (isSea(nextNx, nextNy)) {
               state.ship.nx = nextNx;
-              state.ship.ny = nextNy;
-              movedThisStep = true;
-            } else if (isSea(nextNx, state.ship.ny)) {
-              state.ship.nx = nextNx;
-              movedThisStep = true;
-            } else if (isSea(state.ship.nx, nextNy)) {
               state.ship.ny = nextNy;
               movedThisStep = true;
             } else {
-              // Steer tangentially around headland/continent instead of driving onto land!
-              for (const off of [0.55, -0.55, 1.05, -1.05, 1.45, -1.45]) {
-                const ta = targetAng + off;
-                const tx = ((state.ship.nx + Math.cos(ta) * step) + 1) % 1;
-                const ty = Math.max(0.08, Math.min(0.88, state.ship.ny + Math.sin(ta) * step));
-                const lx = ((state.ship.nx + Math.cos(ta) * Math.max(step, 0.008)) + 1) % 1;
-                const ly = Math.max(0.08, Math.min(0.88, state.ship.ny + Math.sin(ta) * Math.max(step, 0.008)));
-                if (isSea(tx, ty) && isSea(lx, ly)) {
-                  state.ship.nx = tx;
-                  state.ship.ny = ty;
-                  state.ship.heading = ta;
-                  movedThisStep = true;
-                  break;
+              // Immediately switch to cell-center unsmoothed A* around tight straits/headlands!
+              const replan = findSeaPath(state.ship.nx, state.ship.ny, autopilot.nx, autopilot.ny, false);
+              if (replan && replan.length) {
+                autopilot.waypoints = replan;
+                let rdx = replan[0].nx - state.ship.nx;
+                if (rdx > 0.5) rdx -= 1;
+                if (rdx < -0.5) rdx += 1;
+                const rdy = replan[0].ny - state.ship.ny;
+                const rdist = Math.hypot(rdx, rdy);
+                if (rdist > 1e-6) {
+                  const rstep = Math.min(rdist, maxNormSpeed * dt);
+                  const rx = ((state.ship.nx + (rdx / rdist) * rstep) + 1) % 1;
+                  const ry = Math.max(0.08, Math.min(0.88, state.ship.ny + (rdy / rdist) * rstep));
+                  if (isSea(rx, ry)) {
+                    state.ship.nx = rx; state.ship.ny = ry;
+                    state.ship.heading = Math.atan2(rdy, rdx);
+                    movedThisStep = true;
+                  } else if (isSea(replan[0].nx, replan[0].ny)) {
+                    // Gently nudge onto the exact open-water cell center to clear the pixel corner
+                    state.ship.nx = replan[0].nx; state.ship.ny = replan[0].ny;
+                    state.ship.heading = Math.atan2(rdy, rdx);
+                    movedThisStep = true;
+                  }
                 }
               }
             }
@@ -1396,7 +1665,7 @@
             } else {
               autopilot = null;
               state.ship.speed = 0;
-              toast('前方为陆地，请沿海岸线绕行或手动转向', '#f2d588');
+              toast('前方为陆地，请点击海域或港口重新规划航线', '#f2d588');
             }
           }
         } else {
@@ -1438,13 +1707,14 @@
           }
         }
 
-        if (cam.followShip || moving) {
+        if (cam.followShip) {
           let dcx = state.ship.nx - cam.cx;
           if (dcx > 0.5) dcx -= 1;
           if (dcx < -0.5) dcx += 1;
           cam.cx = ((cam.cx + dcx * Math.min(1, dt * 3.5)) + 1) % 1;
           cam.cy += (state.ship.ny - cam.cy) * Math.min(1, dt * 3.5);
         }
+        clampWorldCam();
 
         if (moving) {
           dayAcc += dt;
@@ -1599,16 +1869,35 @@
         }
         wctx.setLineDash([]);
 
-        // Active Autopilot Path Line
+        // Active Autopilot Curved Maritime Route (wrap-safe across antimeridian)
         if (autopilot) {
-          const p0 = worldToScreen(state.ship.nx, state.ship.ny);
-          const p1 = worldToScreen(autopilot.nx, autopilot.ny);
+          const pts = [{ nx: state.ship.nx, ny: state.ship.ny }, ...(autopilot.waypoints && autopilot.waypoints.length ? autopilot.waypoints : [{ nx: autopilot.nx, ny: autopilot.ny }])];
           wctx.strokeStyle = '#6ee7b7';
-          wctx.lineWidth = 2.2;
-          wctx.setLineDash([6, 5]);
+          wctx.lineWidth = 2.4;
+          wctx.setLineDash([7, 5]);
           wctx.lineDashOffset = -performance.now() * 0.04;
-          wctx.beginPath(); wctx.moveTo(p0.x, p0.y); wctx.lineTo(p1.x, p1.y); wctx.stroke();
+          wctx.beginPath();
+          let started = false;
+          for (let i = 0; i < pts.length; i++) {
+            const p = worldToScreen(pts[i].nx, pts[i].ny);
+            if (!started) {
+              wctx.moveTo(p.x, p.y);
+              started = true;
+            } else {
+              const prev = worldToScreen(pts[i - 1].nx, pts[i - 1].ny);
+              if (Math.abs(p.x - prev.x) > mapW * 0.5) wctx.moveTo(p.x, p.y);
+              else wctx.lineTo(p.x, p.y);
+            }
+          }
+          wctx.stroke();
           wctx.setLineDash([]);
+
+          const dest = pts[pts.length - 1];
+          const pd = worldToScreen(dest.nx, dest.ny);
+          const pulse = 7 + Math.sin(performance.now() * 0.008) * 3;
+          wctx.strokeStyle = '#6ee7b7';
+          wctx.lineWidth = 1.8;
+          wctx.beginPath(); wctx.arc(pd.x, pd.y, pulse, 0, Math.PI * 2); wctx.stroke();
         }
 
         // Translucent drifting orbital clouds (adds awesome realistic NASA depth!)
@@ -1752,27 +2041,28 @@
         const mapW = baseScale * cam.zoom;
         const mapH = mapW * (9 / 16);
         cam.cx = ((startCx - dx / mapW) + 1) % 1;
-        cam.cy = Math.max(0.14, Math.min(0.84, startCy - dy / mapH));
+        cam.cy = startCy - dy / mapH;
+        clampWorldCam();
       });
       window.addEventListener('pointerup', (e) => {
         if (!mapDrag) return;
         mapDrag = false;
-        if (!dragMoved && currentMode === 'world') {
+        if (!dragMoved && currentMode === 'world' && e.target === worldCanvas) {
           handleMapClick(e.clientX, e.clientY);
         }
       });
       worldCanvas.addEventListener('wheel', (e) => {
         if (currentMode !== 'world') return;
         e.preventDefault();
-        cam.targetZoom = Math.max(0.95, Math.min(4.2, cam.targetZoom * (e.deltaY < 0 ? 1.18 : 0.85)));
+        cam.targetZoom = Math.max(1.0, Math.min(4.2, cam.targetZoom * (e.deltaY < 0 ? 1.18 : 0.85)));
         document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`;
       }, { passive: false });
 
       function handleMapClick(sx, sy) {
-        // 1. Check click on port
+        // 1. Check click on port (generous 24px hit radius so dots/labels click cleanly at any zoom)
         for (const p of PORTS) {
           const pp = worldToScreen(p.nx, p.ny);
-          if (Math.hypot(sx - pp.x, sy - pp.y) < 18) {
+          if (Math.hypot(sx - pp.x, sy - pp.y) < 24) {
             showPortCard(p);
             return;
           }
@@ -1780,19 +2070,16 @@
         // 2. Check click on pirate / merchant fleet to challenge!
         for (const npc of npcFleets) {
           const pn = worldToScreen(npc.nx, npc.ny);
-          if (Math.hypot(sx - pn.x, sy - pn.y) < 16) {
+          if (Math.hypot(sx - pn.x, sy - pn.y) < 18) {
             lastBattlePirate = npc;
             toast(`向 ${npc.name} 发起挑战！`, '#fda4af');
             startNavalBattle(npc);
             return;
           }
         }
-        // 3. Click open sea -> sail there!
+        // 3. Click open sea -> plan curved A* maritime route there!
         const w = screenToWorld(sx, sy);
-        autopilot = { targetPort: null, nx: w.nx, ny: w.ny, label: formatCoords(w.nx, w.ny) };
-        document.getElementById('portCard').classList.add('hidden');
-        selectedPort = null;
-        Sound.bell();
+        startAutopilot(w.nx, w.ny, null, formatCoords(w.nx, w.ny));
       }
 
       function showPortCard(p) {
@@ -1812,18 +2099,16 @@
         if (dx < -0.5) dx += 1;
         const dist = Math.hypot(dx, (p.ny - state.ship.ny) * 0.6);
         const btn = document.getElementById('btnPortAction');
-        if (dist < 0.038) {
+        if (dist < 0.036) {
           btn.textContent = `⚓ 进入港口 ${p.name}`;
           btn.onclick = () => enterPort(p);
         } else {
           btn.textContent = `🧭 自动启航前往 ${p.name}`;
           btn.onclick = () => {
-            const safe = findNearestSea(p.nx, p.ny);
-            autopilot = { targetPort: p, nx: safe.nx, ny: safe.ny, label: p.name };
-            cam.followShip = true;
-            Sound.bell();
-            toast(`已设定航线前往 ${p.name}！`, '#8ce3be');
-            document.getElementById('portCard').classList.add('hidden');
+            if (startAutopilot(p.nx, p.ny, p, p.name)) {
+              cam.followShip = true;
+              toast(`已规划海路前往 ${p.name}！`, '#8ce3be');
+            }
           };
         }
         document.getElementById('portCard').classList.remove('hidden');
@@ -1837,13 +2122,13 @@
       let marketBuyMode = 50; // 10 | 50 | 100 | 'max' | 'custom'
       let marketCustomQty = 25;
 
-      function getPortImagePath(port) {
-        if (getEra().modernPorts && port.dev >= 3) return './assets/port_modern.jpg';
-        if (port.region === 'oriental') return './assets/port_oriental.jpg';
-        if (port.region === 'arabia') return './assets/port_arabia.jpg';
-        if (port.region === 'tropical') return './assets/port_tropical.jpg';
-        if (port.region === 'modern') return './assets/port_modern.jpg';
-        return './assets/port_europe.jpg';
+      function getPortBgId(port) {
+        if (getEra().modernPorts && port.dev >= 3) return 'portBgModern';
+        if (port.region === 'oriental') return 'portBgOriental';
+        if (port.region === 'arabia') return 'portBgArabia';
+        if (port.region === 'tropical') return 'portBgTropical';
+        if (port.region === 'modern') return 'portBgModern';
+        return 'portBgEurope';
       }
 
       function enterPort(port) {
@@ -1851,6 +2136,7 @@
         currentMode = 'port';
         autopilot = null;
         state.ship.speed = 0;
+        document.getElementById('autopilotPill').classList.add('hidden');
 
         if (!state.discoveredPorts.includes(port.id)) {
           state.discoveredPorts.push(port.id);
@@ -1879,7 +2165,10 @@
 
         const era = getEra();
         const dev = port.dev + (state.portDevBonus[port.id] || 0);
-        document.getElementById('portBgImg').src = getPortImagePath(port);
+        const bgId = getPortBgId(port);
+        ['portBgEurope', 'portBgOriental', 'portBgArabia', 'portBgTropical', 'portBgModern'].forEach(id => {
+          document.getElementById(id).classList.toggle('hidden', id !== bgId);
+        });
         document.getElementById('portTitle').textContent = port.name;
         document.getElementById('portEraTag').textContent = era.name;
         document.getElementById('portDevTag').textContent = `发展 Lv.${dev}`;
@@ -2761,7 +3050,9 @@
         Sound.unlock();
         state = createNewState(chosenOrigin);
         ensureShipAtSea();
-        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.65; cam.targetZoom = 1.65;
+        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.6; cam.targetZoom = 1.6; cam.followShip = true;
+        clampWorldCam();
+        document.getElementById('zoomLabel').textContent = '1.6×';
         document.getElementById('titleOverlay').classList.add('hidden');
         currentMode = 'world';
         saveGame();
@@ -2774,7 +3065,9 @@
       document.getElementById('btnContinueGame').onclick = () => {
         Sound.unlock();
         ensureShipAtSea();
-        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.75; cam.targetZoom = 1.75;
+        cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.6; cam.targetZoom = 1.6; cam.followShip = true;
+        clampWorldCam();
+        document.getElementById('zoomLabel').textContent = '1.6×';
         document.getElementById('titleOverlay').classList.add('hidden');
         currentMode = 'world';
         Sound.bell();
@@ -2798,8 +3091,8 @@
 
       document.querySelectorAll('.port-tab').forEach(btn => btn.onclick = () => renderPortTab(btn.dataset.ptab));
 
-      document.getElementById('btnZoomIn').onclick = () => { cam.targetZoom = Math.min(4.2, cam.targetZoom * 1.32); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
-      document.getElementById('btnZoomOut').onclick = () => { cam.targetZoom = Math.max(0.95, cam.targetZoom / 1.32); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
+      document.getElementById('btnZoomIn').onclick = () => { cam.targetZoom = Math.min(4.2, cam.targetZoom * 1.25); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
+      document.getElementById('btnZoomOut').onclick = () => { cam.targetZoom = Math.max(1.0, cam.targetZoom / 1.25); document.getElementById('zoomLabel').textContent = `${cam.targetZoom.toFixed(1)}×`; };
       document.getElementById('btnCenterShip').onclick = () => { cam.followShip = true; cam.targetZoom = 2.0; document.getElementById('zoomLabel').textContent = '2.0×'; };
 
       document.getElementById('btnLayerMode').onclick = () => {
@@ -2897,8 +3190,9 @@
           selectedPort = null;
           bt = null;
           wakeTrail.length = 0;
-          cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.65; cam.targetZoom = 1.65;
-          document.getElementById('zoomLabel').textContent = '1.7×';
+          cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.6; cam.targetZoom = 1.6; cam.followShip = true;
+          clampWorldCam();
+          document.getElementById('zoomLabel').textContent = '1.6×';
           document.getElementById('modalOverlay').classList.add('hidden');
           document.getElementById('portView').classList.add('hidden');
           document.getElementById('battleView').classList.add('hidden');
