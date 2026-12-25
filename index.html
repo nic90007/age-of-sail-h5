@@ -653,9 +653,16 @@
       /* ==========================================================================
          2. GAME STATE & PERSISTENCE
          ========================================================================== */
+      const ORIGIN_SPAWNS = {
+        portugal: { nx: 0.466, ny: 0.312, heading: Math.PI },
+        venice:   { nx: 0.527, ny: 0.317, heading: Math.PI * 0.5 },
+        ming:     { nx: 0.847, ny: 0.384, heading: 0 }
+      };
+
       function createNewState(origin = 'portugal') {
         const startPortId = origin === 'venice' ? 'venice' : origin === 'ming' ? 'quanzhou' : 'lisbon';
         const sp = PORTS.find(p => p.id === startPortId);
+        const spawn = ORIGIN_SPAWNS[origin] || { nx: sp.nx, ny: sp.ny, heading: Math.PI * 0.5 };
         return {
           origin,
           gold: origin === 'venice' ? 4700 : 3200,
@@ -667,9 +674,9 @@
           supplies: 55,
           morale: 92,
           ship: {
-            nx: sp.nx,
-            ny: sp.ny + 0.012,
-            heading: Math.PI * 0.5,
+            nx: spawn.nx,
+            ny: spawn.ny,
+            heading: spawn.heading,
             speed: 0
           },
           fleet: [
@@ -861,6 +868,7 @@
         } catch {
           maskData = null;
         }
+        ensureShipAtSea();
       }
 
       function isSea(nx, ny) {
@@ -873,6 +881,28 @@
         const brightness = (r + g + b) / 3;
         if (brightness > 215) return false; // Polar ice
         return b > r + 10 && b > g - 8;
+      }
+
+      function findNearestSea(nx, ny, maxRadius = 0.08) {
+        if (!maskData || isSea(nx, ny)) return { nx: ((nx % 1) + 1) % 1, ny: Math.max(0.08, Math.min(0.88, ny)) };
+        for (let r = 0.004; r <= maxRadius; r += 0.004) {
+          for (let i = 0; i < 36; i++) {
+            const a = i * (Math.PI * 2 / 36);
+            const tx = ((nx + Math.cos(a) * r) + 1) % 1;
+            const ty = Math.max(0.08, Math.min(0.88, ny + Math.sin(a) * r));
+            if (isSea(tx, ty)) return { nx: tx, ny: ty };
+          }
+        }
+        return { nx: ((nx % 1) + 1) % 1, ny: Math.max(0.08, Math.min(0.88, ny)) };
+      }
+
+      function ensureShipAtSea() {
+        if (!maskData || !state || !state.ship) return;
+        if (!isSea(state.ship.nx, state.ship.ny)) {
+          const safe = findNearestSea(state.ship.nx, state.ship.ny);
+          state.ship.nx = safe.nx;
+          state.ship.ny = safe.ny;
+        }
       }
 
       // Camera state for smooth zoom & pan
@@ -1040,6 +1070,7 @@
         if (currentMode !== 'world') return;
 
         // Autopilot / Keyboard ship steering
+        ensureShipAtSea();
         const fs = getFleetTotals().flagshipStats;
         const maxNormSpeed = 0.017 * fs.speed;
         let moving = false;
@@ -1050,7 +1081,8 @@
           if (dx < -0.5) dx += 1;
           const dy = autopilot.ny - state.ship.ny;
           const dist = Math.hypot(dx, dy);
-          if (dist < 0.014) {
+          const arrivalR = autopilot.targetPort ? 0.022 : 0.014;
+          if (dist < arrivalR) {
             const p = autopilot.targetPort;
             autopilot = null;
             state.ship.speed = 0;
@@ -1066,38 +1098,44 @@
             const step = Math.min(dist, maxNormSpeed * dt);
             const nextNx = ((state.ship.nx + (dx / dist) * step) + 1) % 1;
             const nextNy = Math.max(0.08, Math.min(0.88, state.ship.ny + (dy / dist) * step));
-            // Smart ocean steering: prefer open sea, else try sliding along coast or +/-60 deg tangential arcs
-            if (isSea(nextNx, nextNy) || dist < 0.022) {
+            let movedThisStep = false;
+            // Smart ocean steering: prefer open sea, else try sliding along coast or tangential arcs
+            if (isSea(nextNx, nextNy) || dist < 0.024) {
               state.ship.nx = nextNx;
               state.ship.ny = nextNy;
+              movedThisStep = true;
             } else if (isSea(nextNx, state.ship.ny)) {
               state.ship.nx = nextNx;
+              movedThisStep = true;
             } else if (isSea(state.ship.nx, nextNy)) {
               state.ship.ny = nextNy;
+              movedThisStep = true;
             } else {
-              // Steer tangentially around headland/continent instead of driving onto Sahara!
-              let steered = false;
-              for (const off of [0.85, -0.85, 1.35, -1.35]) {
+              // Steer tangentially around headland/continent instead of driving onto land!
+              for (const off of [0.55, -0.55, 1.05, -1.05, 1.45, -1.45]) {
                 const ta = targetAng + off;
                 const tx = ((state.ship.nx + Math.cos(ta) * step) + 1) % 1;
                 const ty = Math.max(0.08, Math.min(0.88, state.ship.ny + Math.sin(ta) * step));
-                if (isSea(tx, ty)) {
+                const lx = ((state.ship.nx + Math.cos(ta) * Math.max(step, 0.008)) + 1) % 1;
+                const ly = Math.max(0.08, Math.min(0.88, state.ship.ny + Math.sin(ta) * Math.max(step, 0.008)));
+                if (isSea(tx, ty) && isSea(lx, ly)) {
                   state.ship.nx = tx;
                   state.ship.ny = ty;
                   state.ship.heading = ta;
-                  steered = true;
+                  movedThisStep = true;
                   break;
                 }
               }
-              if (!steered) {
-                autopilot = null;
-                state.ship.speed = 0;
-                toast('前方为陆地，请沿海岸线绕行或手动转向', '#f2d588');
-              }
             }
-            moving = true;
-            state.ship.speed = 11.5 * fs.speed;
-            state.stats.nmSailed += step * 3500;
+            if (movedThisStep) {
+              moving = true;
+              state.ship.speed = 11.5 * fs.speed;
+              state.stats.nmSailed += step * 3500;
+            } else {
+              autopilot = null;
+              state.ship.speed = 0;
+              toast('前方为陆地，请沿海岸线绕行或手动转向', '#f2d588');
+            }
           }
         } else {
           let kx = 0, ky = 0;
@@ -1109,6 +1147,7 @@
             const len = Math.hypot(kx, ky);
             kx /= len; ky /= len;
             state.ship.heading = Math.atan2(ky, kx);
+            const prevNx = state.ship.nx, prevNy = state.ship.ny;
             const nextNx = ((state.ship.nx + kx * maxNormSpeed * dt) + 1) % 1;
             const nextNy = Math.max(0.08, Math.min(0.88, state.ship.ny + ky * maxNormSpeed * dt));
             if (isSea(nextNx, nextNy)) {
@@ -1119,8 +1158,18 @@
             } else if (isSea(state.ship.nx, nextNy)) {
               state.ship.ny = nextNy;
             }
-            moving = true;
-            state.ship.speed = 10.5 * fs.speed;
+            let mdx = state.ship.nx - prevNx;
+            if (mdx > 0.5) mdx -= 1;
+            if (mdx < -0.5) mdx += 1;
+            const movedDist = Math.hypot(mdx, state.ship.ny - prevNy);
+            if (movedDist > 1e-6) {
+              moving = true;
+              state.ship.speed = 10.5 * fs.speed;
+              state.stats.nmSailed += movedDist * 3500;
+            } else {
+              state.ship.speed *= 0.8;
+              if (state.ship.speed < 0.2) state.ship.speed = 0;
+            }
           } else {
             state.ship.speed *= 0.85;
             if (state.ship.speed < 0.2) state.ship.speed = 0;
@@ -1496,15 +1545,19 @@
         document.getElementById('pcSpec').textContent = `特产：${specNames} · 发展度 Lv.${dev}`;
         document.getElementById('pcGmapLink').href = gmapUrlFor(p.lat, p.lon, 11);
 
-        const dist = Math.hypot(p.nx - state.ship.nx, p.ny - state.ship.ny);
+        let dx = p.nx - state.ship.nx;
+        if (dx > 0.5) dx -= 1;
+        if (dx < -0.5) dx += 1;
+        const dist = Math.hypot(dx, (p.ny - state.ship.ny) * 0.6);
         const btn = document.getElementById('btnPortAction');
-        if (dist < 0.036) {
+        if (dist < 0.038) {
           btn.textContent = `⚓ 进入港口 ${p.name}`;
           btn.onclick = () => enterPort(p);
         } else {
           btn.textContent = `🧭 自动启航前往 ${p.name}`;
           btn.onclick = () => {
-            autopilot = { targetPort: p, nx: p.nx, ny: p.ny, label: p.name };
+            const safe = findNearestSea(p.nx, p.ny);
+            autopilot = { targetPort: p, nx: safe.nx, ny: safe.ny, label: p.name };
             cam.followShip = true;
             Sound.bell();
             toast(`已设定航线前往 ${p.name}！`, '#8ce3be');
@@ -2351,6 +2404,7 @@
       document.getElementById('btnStartGame').onclick = () => {
         Sound.unlock();
         state = createNewState(chosenOrigin);
+        ensureShipAtSea();
         cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.65; cam.targetZoom = 1.65;
         document.getElementById('titleOverlay').classList.add('hidden');
         currentMode = 'world';
@@ -2363,6 +2417,7 @@
 
       document.getElementById('btnContinueGame').onclick = () => {
         Sound.unlock();
+        ensureShipAtSea();
         cam.cx = state.ship.nx; cam.cy = state.ship.ny; cam.zoom = 1.75; cam.targetZoom = 1.75;
         document.getElementById('titleOverlay').classList.add('hidden');
         currentMode = 'world';
@@ -2371,6 +2426,7 @@
       };
 
       document.getElementById('btnSetSail').onclick = () => {
+        ensureShipAtSea();
         document.getElementById('portView').classList.add('hidden');
         currentMode = 'world';
         Sound.bell();
@@ -2480,6 +2536,7 @@
         document.getElementById('btnConfirmRestart').onclick = () => {
           chosenOrigin = restartOrigin;
           state = createNewState(restartOrigin);
+          ensureShipAtSea();
           autopilot = null;
           selectedPort = null;
           bt = null;
