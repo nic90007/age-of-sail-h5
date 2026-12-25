@@ -617,6 +617,16 @@
         { id: 'engineer', name: '瓦特 · 轮机总长', role: '首席工程师', cost: 2600, desc: '蒸汽时代前即可让所有船只额外 +18% 逆风航速与抢修效率。', buff: '动力与抢修' }
       ];
 
+      // 6 Interactive Ship Cabin Slots (assign any hired officer to adjust duties)
+      const CABIN_SLOTS = [
+        { id: 'helm',     name: '航海舵室', icon: '🧭', ideal: 'cartographer', idealBonus: '航速 +12% · 奇观发现视野扩大', anyBonus: '航速 +4%' },
+        { id: 'ledger',   name: '账房货舱', icon: '⚖',  ideal: 'merchant',     idealBonus: '买入 -8% · 卖出 +12% 利润',   anyBonus: '卖出 +3% 利润' },
+        { id: 'gun_deck', name: '炮甲板',   icon: '💥', ideal: 'gunner',       idealBonus: '火力 +20% · 装填冷却 -20%',  anyBonus: '火力 +5% · 装填微升' },
+        { id: 'study',    name: '博物书斋', icon: '📜', ideal: 'scholar',      idealBonus: '奇观呈报赏金/声望 +35%',     anyBonus: '呈报赏金/声望 +8%' },
+        { id: 'sickbay',  name: '船医舱',   icon: '✚',  ideal: 'surgeon',      idealBonus: '远洋补给消耗 -24%',          anyBonus: '远洋补给消耗 -8%' },
+        { id: 'engine',   name: '轮机舱',   icon: '⚙',  ideal: 'engineer',     idealBonus: '全舰航速 +18%',              anyBonus: '全舰航速 +5%' }
+      ];
+
       // Discoverable Wonders placed at real oceanic/coastal landmarks across the globe
       const WONDERS = [
         { id: 'azores', name: '亚速尔火山拱门', region: '大西洋', nx: 0.442, ny: 0.312, rewardGold: 850, rewardFame: 110, desc: '屹立于北大西洋碧波之上的玄武岩天然海门。' },
@@ -697,6 +707,7 @@
           ],
           cargo: {}, // { goodId: { qty, avgCost } }
           officers: [],
+          cabins: { helm: null, ledger: null, gun_deck: null, study: null, sickbay: null, engine: null },
           items: { astrolabe: 0, spyglass: 0, sextant: 0, greekfire: 0, charter: 0, citrus: 2, repair_kit: 2 },
           discoveredPorts: [startPortId, ...(origin === 'ming' ? ['macau'] : ['seville'])],
           discoveredWonders: [],
@@ -723,6 +734,255 @@
           }
         }
       } catch {}
+
+      function syncCabins(forceAutoSeat = false) {
+        const hadCabins = Boolean(state.cabins && typeof state.cabins === 'object');
+        const next = { helm: null, ledger: null, gun_deck: null, study: null, sickbay: null, engine: null };
+        if (hadCabins) {
+          for (const sl of CABIN_SLOTS) {
+            const oid = state.cabins[sl.id];
+            if (oid && state.officers.includes(oid) && !Object.values(next).includes(oid)) {
+              next[sl.id] = oid;
+            }
+          }
+        }
+        state.cabins = next;
+        if (!hadCabins || forceAutoSeat) {
+          for (const oid of state.officers) {
+            if (Object.values(state.cabins).includes(oid)) continue;
+            const ideal = CABIN_SLOTS.find(s => s.ideal === oid);
+            if (ideal && !state.cabins[ideal.id]) state.cabins[ideal.id] = oid;
+            else {
+              const empty = CABIN_SLOTS.find(s => !state.cabins[s.id]);
+              if (empty) state.cabins[empty.id] = oid;
+            }
+          }
+        }
+      }
+      syncCabins();
+
+      function findOfficerCabin(officerId) {
+        syncCabins();
+        return CABIN_SLOTS.find(s => state.cabins[s.id] === officerId) || null;
+      }
+
+      function getCabinBuffs() {
+        syncCabins();
+        const c = state.cabins;
+        const helmO = c.helm;
+        const ledgerO = c.ledger;
+        const gunO = c.gun_deck;
+        const studyO = c.study;
+        const sickO = c.sickbay;
+        const engO = c.engine;
+        return {
+          helmSpeed: helmO ? (helmO === 'cartographer' ? 1.12 : 1.04) : 1,
+          discoverR: helmO === 'cartographer' ? 0.052 : (helmO ? 0.044 : 0.036),
+          buyDiscount: ledgerO ? (ledgerO === 'merchant' ? 0.92 : 0.98) : 1,
+          sellBonus: ledgerO ? (ledgerO === 'merchant' ? 1.12 : 1.03) : 1,
+          gunMult: gunO ? (gunO === 'gunner' ? 1.20 : 1.05) : 1,
+          cdBase: gunO === 'gunner' ? 0.85 : (gunO ? 0.98 : 1.08),
+          scholarMult: studyO ? (studyO === 'scholar' ? 1.35 : 1.08) : 1,
+          supplyDrain: sickO ? (sickO === 'surgeon' ? 0.65 : 0.78) : 0.85,
+          engSpeed: engO ? (engO === 'engineer' ? 1.18 : 1.05) : 1
+        };
+      }
+
+      function assignOfficerToCabin(slotId, officerId) {
+        syncCabins();
+        if (officerId) {
+          for (const sl of CABIN_SLOTS) {
+            if (state.cabins[sl.id] === officerId) state.cabins[sl.id] = null;
+          }
+        }
+        state.cabins[slotId] = officerId || null;
+        saveGame();
+        updateTopHUD();
+      }
+
+      function autoOptimizeCabins() {
+        state.cabins = { helm: null, ledger: null, gun_deck: null, study: null, sickbay: null, engine: null };
+        for (const sl of CABIN_SLOTS) {
+          if (state.officers.includes(sl.ideal)) state.cabins[sl.id] = sl.ideal;
+        }
+        for (const oid of state.officers) {
+          if (!Object.values(state.cabins).includes(oid)) {
+            const empty = CABIN_SLOTS.find(s => !state.cabins[s.id]);
+            if (empty) state.cabins[empty.id] = oid;
+          }
+        }
+        saveGame();
+        updateTopHUD();
+      }
+
+      function getShipSellPrice(shipObj) {
+        const base = SHIP_TYPES.find(t => t.id === shipObj.typeId) || SHIP_TYPES[0];
+        let refitInvest = 0;
+        const rf = shipObj.refits || {};
+        for (const m of REFIT_MODULES) {
+          const lv = rf[m.key] || 0;
+          for (let i = 1; i <= lv; i++) refitInvest += m.cost[i] || 0;
+        }
+        return Math.max(400, Math.round(base.price * 0.65 + refitInvest * 0.5));
+      }
+
+      let pendingSellIdx = null;
+      function setFlagship(idx) {
+        if (idx <= 0 || idx >= state.fleet.length) return false;
+        const [picked] = state.fleet.splice(idx, 1);
+        state.fleet.unshift(picked);
+        pendingSellIdx = null;
+        Sound.bell();
+        toast(`★ 已切换旗舰为「${picked.name}」！`, '#f2d588');
+        saveGame();
+        updateTopHUD();
+        return true;
+      }
+
+      function sellShipAt(idx) {
+        if (state.fleet.length <= 1) {
+          toast('至少需保留 1 艘船只！', '#fda4af');
+          return false;
+        }
+        const target = state.fleet[idx];
+        if (!target) return false;
+        const tot = getFleetTotals();
+        const shipCargo = getShipStats(target).cargo;
+        if (tot.cargoCap - shipCargo < tot.usedCargo) {
+          toast(`货舱空间不足！卖出后容积将低于当前货物 ${tot.usedCargo}，请先出售部分货物`, '#fda4af');
+          pendingSellIdx = null;
+          return false;
+        }
+        const price = getShipSellPrice(target);
+        state.fleet.splice(idx, 1);
+        state.gold += price;
+        pendingSellIdx = null;
+        Sound.coin();
+        toast(`已售出「${target.name}」，收回 +${price.toLocaleString()} 杜卡特！`, '#8ce3be');
+        saveGame();
+        updateTopHUD();
+        return true;
+      }
+
+      function buildFleetRosterHtml(showSell = true) {
+        return state.fleet.map((s, idx) => {
+          const st = getShipStats(s);
+          const sellP = getShipSellPrice(s);
+          const isLast = state.fleet.length <= 1;
+          const confirming = pendingSellIdx === idx;
+          return `
+            <div class="glass-brass rounded-xl p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${idx === 0 ? 'border-[#f2d588]/60' : ''}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${idx === 0 ? 'bg-amber-400/25 border border-amber-300/60 text-amber-200' : 'bg-white/10 text-[#c6bfa9]'}">${idx === 0 ? '★ 当前旗舰' : `编队 #${idx + 1}`}</span>
+                  <span class="font-bold text-sm text-[#f6f1e4]">${s.name}</span>
+                  <span class="text-xs text-[#c6bfa9]">(${st.base.name})</span>
+                </div>
+                <div class="text-[11px] text-sky-300 font-num mt-0.5">耐久 ${Math.min(s.hp, st.maxHp)}/${st.maxHp} · 火力 ${st.guns} · 载货 ${st.cargo} · 航速 ${(st.speed * 11).toFixed(1)} 节</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                ${idx > 0 ? `<button type="button" data-setflag="${idx}" class="btn-brass btn-gold-solid px-2.5 py-1.5 rounded-lg text-[11px] whitespace-nowrap">换为旗舰</button>` : ''}
+                ${showSell ? (
+                  confirming
+                    ? `<button type="button" data-confirmsell="${idx}" class="btn-crimson px-2.5 py-1.5 rounded-lg text-[11px] whitespace-nowrap">确认卖出 +${sellP.toLocaleString()}</button><button type="button" data-cancelsell="1" class="btn-navy px-2 py-1.5 rounded-lg text-[11px]">取消</button>`
+                    : `<button type="button" data-sellship="${idx}" class="btn-crimson px-2.5 py-1.5 rounded-lg text-[11px] whitespace-nowrap" ${isLast ? 'disabled title="至少保留1艘船"' : ''}>${isLast ? '不可售' : `卖船 ${sellP.toLocaleString()}`}</button>`
+                ) : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function bindFleetRosterActions(container, rerender) {
+        container.querySelectorAll('[data-setflag]').forEach(btn => btn.onclick = () => {
+          if (setFlagship(+btn.dataset.setflag)) rerender();
+        });
+        container.querySelectorAll('[data-sellship]').forEach(btn => btn.onclick = () => {
+          const idx = +btn.dataset.sellship;
+          if (state.fleet.length <= 1) { toast('至少需保留 1 艘船只！', '#fda4af'); return; }
+          pendingSellIdx = idx;
+          rerender();
+        });
+        container.querySelectorAll('[data-cancelsell]').forEach(btn => btn.onclick = () => {
+          pendingSellIdx = null;
+          rerender();
+        });
+        container.querySelectorAll('[data-confirmsell]').forEach(btn => btn.onclick = () => {
+          sellShipAt(+btn.dataset.confirmsell);
+          rerender();
+        });
+      }
+
+      function buildCabinGridHtml() {
+        syncCabins();
+        const assignedCount = Object.values(state.cabins).filter(Boolean).length;
+        const resting = state.officers.filter(oid => !Object.values(state.cabins).includes(oid));
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="font-bold text-sm text-[#f2d588]">船舱岗位排班</span>
+              <span class="text-[11px] text-[#c6bfa9] ml-1.5">在岗 ${assignedCount}/${CABIN_SLOTS.length} · 已雇 ${state.officers.length} 人${resting.length ? `（<span class="text-amber-300">待命 ${resting.length}</span>）` : ''}</span>
+            </div>
+            ${state.officers.length ? `<button type="button" data-auto-cabins="1" class="btn-emerald px-2.5 py-1 rounded-lg text-[11px]">⚡ 一键最优排班</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${CABIN_SLOTS.map(sl => {
+              const curId = state.cabins[sl.id];
+              const curOff = curId ? OFFICERS.find(o => o.id === curId) : null;
+              const isIdeal = curId === sl.ideal;
+              const idealOff = OFFICERS.find(o => o.id === sl.ideal);
+              return `
+                <div class="glass-brass rounded-xl p-2.5 flex flex-col justify-between gap-2 ${isIdeal ? 'border-emerald-400/60' : (curOff ? 'border-amber-300/45' : '')}">
+                  <div>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-bold text-xs text-[#f6f1e4]">${sl.icon} ${sl.name}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isIdeal ? 'bg-emerald-500/25 text-emerald-300' : (curOff ? 'bg-amber-400/20 text-amber-200' : 'bg-white/10 text-[#9a9484]')}">${isIdeal ? '专长满效' : (curOff ? '兼任生效' : '空置')}</span>
+                    </div>
+                    <div class="text-[10px] mt-1 ${isIdeal ? 'text-emerald-300' : (curOff ? 'text-amber-200' : 'text-[#9a9484]')}">
+                      ${isIdeal ? sl.idealBonus : (curOff ? `${sl.anyBonus}（非专长）` : `推荐：${idealOff.name.split(' · ')[0]} · ${sl.idealBonus}`)}
+                    </div>
+                  </div>
+                  <select data-cabin-slot="${sl.id}" class="w-full rounded-lg bg-[#09182c] border border-[#d9b66a]/45 px-2 py-1.5 text-[11px] text-[#f6f1e4] focus:outline-none focus:border-[#f2d588]">
+                    <option value="">— 空置（休息待命）—</option>
+                    ${state.officers.map(oid => {
+                      const o = OFFICERS.find(x => x.id === oid);
+                      if (!o) return '';
+                      const other = findOfficerCabin(oid);
+                      const tag = oid === sl.ideal ? '★专长' : (other && other.id !== sl.id ? `原:${other.name}` : '待命');
+                      return `<option value="${oid}" ${curId === oid ? 'selected' : ''}>${o.name.split(' · ')[0]}（${o.role}·${tag}）</option>`;
+                    }).join('')}
+                  </select>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${state.officers.length === 0 ? `<div class="text-[11px] text-[#9a9484] mt-2">尚未招募海员，请前往任意港口【酒馆 · 招募】聘请传奇航海士后即可在船舱排班。</div>` : ''}
+        `;
+      }
+
+      function bindCabinGridActions(container, rerender) {
+        const autoBtn = container.querySelector('[data-auto-cabins]');
+        if (autoBtn) autoBtn.onclick = () => {
+          autoOptimizeCabins();
+          Sound.bell();
+          toast('⚡ 已将所有海员安排至最佳专长船舱！', '#8ce3be');
+          rerender();
+        };
+        container.querySelectorAll('[data-cabin-slot]').forEach(sel => sel.onchange = () => {
+          const slotId = sel.dataset.cabinSlot;
+          const oid = sel.value || null;
+          const sl = CABIN_SLOTS.find(s => s.id === slotId);
+          assignOfficerToCabin(slotId, oid);
+          Sound.bell();
+          if (oid) {
+            const o = OFFICERS.find(x => x.id === oid);
+            toast(`已安排【${o.name.split(' · ')[0]}】执掌${sl.icon}${sl.name}${oid === sl.ideal ? '（专长满效！）' : '（兼任加成）'}`, oid === sl.ideal ? '#8ce3be' : '#f2d588');
+          } else {
+            toast(`已腾空 ${sl.icon}${sl.name}，原海员转入休息待命`, '#bae6fd');
+          }
+          rerender();
+        });
+      }
 
       function saveGame() {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
@@ -752,15 +1012,13 @@
         const rf = shipObj.refits || { hull: 0, sails: 0, cannons: 0, hold: 0, rudder: 0 };
         const hasAstro = state.items.astrolabe > 0 ? 1.08 : 1;
         const hasSextant = state.items.sextant > 0 ? 1.12 : 1;
-        const hasCart = state.officers.includes('cartographer') ? 1.12 : 1;
-        const hasEng = state.officers.includes('engineer') ? 1.18 : 1;
-        const hasGun = state.officers.includes('gunner') ? 1.20 : 1;
+        const cb = getCabinBuffs();
         return {
           base,
           maxHp: base.hp + rf.hull * 90,
           cargo: base.cargo + rf.hold * 32,
-          speed: base.speed * (1 + rf.sails * 0.12) * hasAstro * hasSextant * hasCart * hasEng,
-          guns: Math.round(base.guns * (1 + rf.cannons * 0.18) * hasGun),
+          speed: base.speed * (1 + rf.sails * 0.12) * hasAstro * hasSextant * cb.helmSpeed * cb.engSpeed,
+          guns: Math.round(base.guns * (1 + rf.cannons * 0.18) * cb.gunMult),
           turn: base.turn * (1 + rf.rudder * 0.10),
           maxCrew: base.crew
         };
@@ -1043,7 +1301,7 @@
           }
         }
         if (currentMode === 'world' && state.ship.speed > 0.2) {
-          const drain = state.officers.includes('surgeon') ? 0.65 : 0.85;
+          const drain = getCabinBuffs().supplyDrain;
           state.supplies = Math.max(0, state.supplies - drain * days);
           if (state.supplies <= 0) {
             state.morale = Math.max(25, state.morale - 2);
@@ -1200,7 +1458,7 @@
           }
 
           // Discover Wonders automatically when sailing nearby!
-          const discoverR = state.items.spyglass > 0 ? 0.052 : 0.036;
+          const discoverR = Math.max(state.items.spyglass > 0 ? 0.052 : 0.036, getCabinBuffs().discoverR);
           for (const w of WONDERS) {
             if (!state.discoveredWonders.includes(w.id)) {
               let dx = w.nx - state.ship.nx;
@@ -1663,10 +1921,10 @@
         document.getElementById('portGold').textContent = state.gold.toLocaleString();
         const box = document.getElementById('portTabContent');
         const tot = getFleetTotals();
-        const hasMerchant = state.officers.includes('merchant');
+        const cb = getCabinBuffs();
         const hasCharter = state.items.charter > 0;
-        const buyDiscount = hasMerchant ? 0.92 : 1;
-        const sellBonus = (hasMerchant ? 1.12 : 1) * (hasCharter ? 1.10 : 1);
+        const buyDiscount = cb.buyDiscount;
+        const sellBonus = cb.sellBonus * (hasCharter ? 1.10 : 1);
 
         if (tab === 'market') {
           const rows = GOODS.filter(g => activePort.specialties.includes(g.id) || (activePort.high && activePort.high.includes(g.id)) || (state.cargo[g.id] && state.cargo[g.id].qty > 0) || activePort.dev >= 4).slice(0, 12);
@@ -1815,11 +2073,19 @@
             <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="text-sm font-bold text-[#f2d588]">当前旗舰：${flagship.name}（${getShipStats(flagship).base.name}）</div>
-                <div class="text-xs text-[#c6bfa9] mt-0.5">耐久 ${flagship.hp}/${getShipStats(flagship).maxHp} · 火力 ${getShipStats(flagship).guns} 门 · 载货 ${getShipStats(flagship).cargo} · 航速 ${(getShipStats(flagship).speed * 11).toFixed(1)} 节</div>
+                <div class="text-xs text-[#c6bfa9] mt-0.5">耐久 ${Math.min(flagship.hp, getShipStats(flagship).maxHp)}/${getShipStats(flagship).maxHp} · 火力 ${getShipStats(flagship).guns} 门 · 载货 ${getShipStats(flagship).cargo} · 航速 ${(getShipStats(flagship).speed * 11).toFixed(1)} 节</div>
               </div>
               <button id="btnRepairAll" type="button" class="btn-emerald px-3.5 py-1.5 rounded-lg text-xs" ${!needRepair ? 'disabled' : ''}>
                 全舰队大修 (${repCost} 杜卡特)
               </button>
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-serif-title font-bold text-[#f2d588] text-sm">编队管理 · 换船与卖船（${state.fleet.length}/4 艘）</h4>
+              <span class="text-[11px] text-[#c6bfa9]">换为旗舰立即生效 · 卖船回收 65% 船价 + 50% 改装费</span>
+            </div>
+            <div class="space-y-2 mb-4" id="shipyardFleetList">
+              ${buildFleetRosterHtml(true)}
             </div>
 
             <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">旗舰拟真组件改装（15–20 世纪技术演进）</h4>
@@ -1861,6 +2127,8 @@
             </div>
           `;
 
+          bindFleetRosterActions(document.getElementById('shipyardFleetList'), () => renderPortTab('shipyard'));
+
           const repBtn = document.getElementById('btnRepairAll');
           if (repBtn) repBtn.onclick = () => {
             if (state.gold < repCost) { toast('金币不足！', '#fda4af'); return; }
@@ -1883,6 +2151,7 @@
             const st = SHIP_TYPES.find(x => x.id === btn.dataset.buyship);
             if (!st || state.gold < st.price || state.fleet.length >= 4) return;
             state.gold -= st.price;
+            pendingSellIdx = null;
             state.fleet.unshift({
               id: 'ship_' + Date.now(), typeId: st.id, name: `皇家${st.name}`,
               hp: st.hp, maxHp: st.hp, crew: st.crew, maxCrew: st.crew,
@@ -1890,7 +2159,7 @@
             });
             state.fame += 120;
             Sound.discover();
-            toast(`🎉 新旗舰「皇家${st.name}」正式入列！`, '#f2d588');
+            toast(`🎉 新旗舰「皇家${st.name}」正式入列！可在上方随时换船或卖船`, '#f2d588');
             saveGame(); renderPortTab('shipyard'); updateTopHUD();
           });
         } else if (tab === 'tavern') {
@@ -1902,14 +2171,23 @@
               </div>
               <button id="btnDrink" type="button" class="btn-brass btn-gold-solid px-4 py-1.5 rounded-lg text-xs">畅饮打听 (120 杜卡特)</button>
             </div>
+
+            <div class="glass-brass rounded-xl p-3 mb-4" id="tavernCabinGrid">
+              ${buildCabinGridHtml()}
+            </div>
+
             <h4 class="font-serif-title font-bold text-[#f2d588] mb-2 text-sm">传奇航海士与干员招募</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${OFFICERS.map(o => {
                 const hired = state.officers.includes(o.id);
+                const cabin = hired ? findOfficerCabin(o.id) : null;
                 return `
                   <div class="glass-brass rounded-xl p-3 flex items-center justify-between gap-2">
                     <div>
-                      <div class="font-bold text-sm text-[#f6f1e4]">${o.name}</div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-bold text-sm text-[#f6f1e4]">${o.name}</span>
+                        ${hired ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${cabin ? (cabin.ideal === o.id ? 'bg-emerald-500/25 text-emerald-300' : 'bg-amber-400/20 text-amber-200') : 'bg-white/10 text-[#9a9484]'}">${cabin ? `${cabin.icon}${cabin.name}` : '待命中'}</span>` : ''}
+                      </div>
                       <div class="text-[11px] text-sky-300">${o.role} · ${o.buff}</div>
                       <div class="text-xs text-[#c6bfa9] mt-0.5">${o.desc}</div>
                     </div>
@@ -1921,6 +2199,7 @@
               }).join('')}
             </div>
           `;
+          bindCabinGridActions(document.getElementById('tavernCabinGrid'), () => renderPortTab('tavern'));
           document.getElementById('btnDrink').onclick = () => {
             if (state.gold < 120) return;
             state.gold -= 120;
@@ -1932,17 +2211,21 @@
           };
           box.querySelectorAll('[data-hire]').forEach(btn => btn.onclick = () => {
             const o = OFFICERS.find(x => x.id === btn.dataset.hire);
-            if (!o || state.gold < o.cost) return;
+            if (!o || state.gold < o.cost || state.officers.includes(o.id)) return;
             state.gold -= o.cost;
             state.officers.push(o.id);
             state.fame += 75;
+            // Automatically seat into ideal cabin if open (or any open slot)
+            const ideal = CABIN_SLOTS.find(s => s.ideal === o.id && !state.cabins[s.id]);
+            const open = ideal || CABIN_SLOTS.find(s => !state.cabins[s.id]);
+            if (open) state.cabins[open.id] = o.id;
             Sound.discover();
-            toast(`${o.name} 加入你的远洋舰队！`, '#8ce3be');
+            toast(`${o.name} 加入舰队${open ? `，已入驻${open.icon}${open.name}！` : '（待命中，可在上方船舱调整）'}`, '#8ce3be');
             saveGame(); renderPortTab('tavern'); updateTopHUD();
           });
         } else if (tab === 'guild') {
           const pending = state.discoveredWonders.filter(id => !state.turnedInWonders.includes(id));
-          const scholarMult = state.officers.includes('scholar') ? 1.35 : 1;
+          const scholarMult = getCabinBuffs().scholarMult;
           box.innerHTML = `
             <div class="glass-brass rounded-xl p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -2119,7 +2402,7 @@
 
       function fireBroadside(side) {
         if (!bt || currentMode !== 'battle' || bt.player.cd > 0) return;
-        const cdBase = state.officers.includes('gunner') ? 0.85 : 1.08;
+        const cdBase = getCabinBuffs().cdBase;
         bt.player.cd = cdBase;
         const p = bt.player;
         const dir = p.ang + (side === 'port' ? -Math.PI / 2 : Math.PI / 2);
@@ -2337,31 +2620,33 @@
 
       document.getElementById('btnCloseModal').onclick = () => document.getElementById('modalOverlay').classList.add('hidden');
 
-      document.getElementById('btnQuickFleet').onclick = () => {
+      function renderFleetModal() {
         const tot = getFleetTotals();
-        const officersHtml = state.officers.length
-          ? state.officers.map(id => `<span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs">${OFFICERS.find(o => o.id === id).name}</span>`).join(' ')
-          : '<span class="text-[#9a9484] text-xs">尚未招募（可前往任意港口酒馆招募）</span>';
-        openModal('远洋舰队编成与货舱', `
+        openModal('远洋舰队编成 · 换船卖船与船舱排班', `
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">总耐久</div><div class="font-num font-bold text-base text-emerald-300">${tot.hp}/${tot.maxHp}</div></div>
             <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">总火力</div><div class="font-num font-bold text-base text-amber-200">${tot.guns} 门</div></div>
             <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">货舱</div><div class="font-num font-bold text-base text-sky-300">${tot.usedCargo}/${tot.cargoCap}</div></div>
             <div class="glass-brass rounded-xl p-2.5"><div class="text-[#c6bfa9]">士气</div><div class="font-num font-bold text-base text-rose-300">${state.morale}%</div></div>
           </div>
-          <div class="space-y-2 mt-2">
-            ${state.fleet.map((s, idx) => {
-              const st = getShipStats(s);
-              return `<div class="glass-brass rounded-xl p-3 flex justify-between items-center">
-                <div>
-                  <div class="font-bold text-[#f2d588]">${idx === 0 ? '★ 旗舰 · ' : ''}${s.name} <span class="text-xs text-[#c6bfa9]">(${st.base.name})</span></div>
-                  <div class="text-xs text-sky-300 font-num mt-0.5">耐久 ${s.hp}/${st.maxHp} · 火力 ${st.guns} · 载货 ${st.cargo} · 航速 ${(st.speed * 11).toFixed(1)} 节</div>
-                </div>
-              </div>`;
-            }).join('')}
+          <div class="space-y-2 mt-2" id="modalFleetRoster">
+            ${buildFleetRosterHtml(true)}
           </div>
-          <div class="glass-brass rounded-xl p-3"><div class="font-bold text-[#f2d588] mb-1.5 text-xs">随舰传奇航海士</div><div class="flex flex-wrap gap-1.5">${officersHtml}</div></div>
+          <div class="glass-brass rounded-xl p-3 mt-2" id="modalCabinGrid">
+            ${buildCabinGridHtml()}
+          </div>
         `);
+        const refreshAll = () => {
+          renderFleetModal();
+          if (currentMode === 'port' && activePort) renderPortTab(activePortTab);
+        };
+        bindFleetRosterActions(document.getElementById('modalFleetRoster'), refreshAll);
+        bindCabinGridActions(document.getElementById('modalCabinGrid'), refreshAll);
+      }
+
+      document.getElementById('btnQuickFleet').onclick = () => {
+        pendingSellIdx = null;
+        renderFleetModal();
       };
 
       document.getElementById('btnQuickLog').onclick = () => {
