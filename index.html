@@ -1575,6 +1575,11 @@
           const tnx = ((npc.homeNx + Math.cos(npc.ang) * 0.022) + 1) % 1;
           const tny = npc.homeNy + Math.sin(npc.ang * 1.4) * 0.011;
           if (!navGrid || isSea(tnx, tny)) {
+            let ddx = tnx - npc.nx;
+            if (ddx > 0.5) ddx -= 1;
+            if (ddx < -0.5) ddx += 1;
+            const ddy = tny - npc.ny;
+            if (Math.hypot(ddx, ddy) > 1e-6) npc.heading = Math.atan2(ddy, ddx);
             npc.nx = tnx;
             npc.ny = tny;
           }
@@ -1791,6 +1796,449 @@
         updateTopHUD();
       }
 
+      /* ==========================================================================
+         SHARED HIGH-DETAIL HISTORICAL SHIP RENDERER (8 Classes · 5 Factions)
+         ========================================================================== */
+      const SHIP_PROFILES = {
+        caravel:     { len: 34, beam: 10.5, hull: '#7c4a26', hullDark: '#482812', deck: '#b88854', trim: '#e2bd6c', bowsprit: 13, masts: [-8, 8],          sailW: [20, 17],     gunRows: 2, castle: 'small',  steel: false, stacks: 0, turrets: 0, jibs: 1 },
+        carrack:     { len: 38, beam: 13.5, hull: '#6e3f1f', hullDark: '#3f210e', deck: '#ad7c4a', trim: '#eac875', bowsprit: 14, masts: [-12, 0, 13],     sailW: [18, 25, 16], gunRows: 3, castle: 'high',   steel: false, stacks: 0, turrets: 0, jibs: 1 },
+        fluyt:       { len: 38, beam: 14.5, hull: '#85532c', hullDark: '#4b2c15', deck: '#c2925b', trim: '#dcb564', bowsprit: 12, masts: [-11, 2, 14],     sailW: [17, 23, 15], gunRows: 2, castle: 'cargo',  steel: false, stacks: 0, turrets: 0, jibs: 1 },
+        galleon:     { len: 43, beam: 14.2, hull: '#5b3019', hullDark: '#31170b', deck: '#9e6d3d', trim: '#f4d37c', bowsprit: 16, masts: [-14, 0, 14],     sailW: [20, 29, 20], gunRows: 5, castle: 'royal',  steel: false, stacks: 0, turrets: 0, jibs: 1 },
+        frigate:     { len: 44, beam: 11.4, hull: '#222d3d', hullDark: '#121923', deck: '#a57b4e', trim: '#e9c46a', bowsprit: 18, masts: [-14, 0, 14],     sailW: [21, 28, 19], gunRows: 6, castle: 'sleek',  steel: false, stacks: 0, turrets: 0, jibs: 2 },
+        clipper:     { len: 46, beam: 9.6,  hull: '#4b2318', hullDark: '#26100a', deck: '#bf9464', trim: '#f0cf7f', bowsprit: 22, masts: [-15, 0, 15],     sailW: [23, 31, 21], gunRows: 2, castle: 'sleek',  steel: false, stacks: 0, turrets: 0, jibs: 2 },
+        ironclad:    { len: 46, beam: 13.0, hull: '#384654', hullDark: '#1e2730', deck: '#4f5d6b', trim: '#c7a45c', bowsprit: 0,  masts: [],               sailW: [],           gunRows: 3, castle: 'iron',   steel: true,  stacks: 2, turrets: 2, jibs: 0 },
+        dreadnought: { len: 52, beam: 15.2, hull: '#2f3d4d', hullDark: '#18212b', deck: '#8b775a', trim: '#d5b978', bowsprit: 0,  masts: [],               sailW: [],           gunRows: 0, castle: 'dread',  steel: true,  stacks: 2, turrets: 3, jibs: 0 }
+      };
+
+      const FACTION_SAILS = {
+        portugal: { c1: '#fff9eb', c2: '#dfd1b1', stripe: '#b91c1c', flag: '#2563eb', emblem: 'cross' },
+        venice:   { c1: '#fff5e4', c2: '#e2cba5', stripe: '#991b1b', flag: '#b91c1c', emblem: 'stripe' },
+        ming:     { c1: '#fff4d4', c2: '#dfc07c', stripe: '#c2410c', flag: '#d97706', emblem: 'sun' },
+        pirate:   { c1: '#4e262e', c2: '#2b1419', stripe: '#ef4444', flag: '#111827', emblem: 'pirate' },
+        merchant: { c1: '#fff8e1', c2: '#e6cb89', stripe: '#0284c7', flag: '#f59e0b', emblem: 'diamond' }
+      };
+
+      function drawDetailedShip(ctx, cfg) {
+        const {
+          x = 0, y = 0, ang = 0,
+          typeId = 'caravel', faction = 'portugal',
+          scale = 1, detail = 'battle',
+          moving = false, speedRatio = 1, time = 0,
+          windRel = 0, aimAng = null,
+          hpRatio = 1, burning = 0, isFlagship = false
+        } = cfg;
+
+        const P = SHIP_PROFILES[typeId] || SHIP_PROFILES.caravel;
+        const F = FACTION_SAILS[faction] || FACTION_SAILS.portugal;
+        const isBattle = detail === 'battle';
+        const isMini = detail === 'mini';
+        const L = P.len, B = P.beam;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.scale(scale, scale);
+
+        const hullPath = () => {
+          ctx.beginPath();
+          if (P.steel) {
+            ctx.moveTo(0, -L * 1.06);
+            ctx.bezierCurveTo(B * 0.72, -L * 0.62, B * 1.06, -L * 0.10, B * 0.96, L * 0.70);
+            ctx.quadraticCurveTo(B * 0.74, L * 0.96, 0, L * 0.98);
+            ctx.quadraticCurveTo(-B * 0.74, L * 0.96, -B * 0.96, L * 0.70);
+            ctx.bezierCurveTo(-B * 1.06, -L * 0.10, -B * 0.72, -L * 0.62, 0, -L * 1.06);
+          } else {
+            ctx.moveTo(0, -L);
+            ctx.bezierCurveTo(B * 0.95, -L * 0.48, B * 1.12, L * 0.18, B * 0.78, L * 0.78);
+            ctx.quadraticCurveTo(B * 0.42, L * 0.96, 0, L * 0.94);
+            ctx.quadraticCurveTo(-B * 0.42, L * 0.96, -B * 0.78, L * 0.78);
+            ctx.bezierCurveTo(-B * 1.12, L * 0.18, -B * 0.95, -L * 0.48, 0, -L);
+          }
+          ctx.closePath();
+        };
+
+        // 1. Soft underwater drop-shadow for 3D elevation
+        ctx.save();
+        ctx.translate(isBattle ? 4 : 2.5, isBattle ? 6 : 3.5);
+        hullPath();
+        ctx.fillStyle = 'rgba(2, 10, 22, 0.42)';
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Animated bow-wave crescent & dual V-wake foam ribbons
+        if (moving || isBattle) {
+          const wAlpha = (moving ? 0.58 : 0.28) * Math.min(1, 0.55 + speedRatio * 0.5);
+          const waveShift = Math.sin(time * 5.2) * 1.6;
+          ctx.strokeStyle = `rgba(228, 248, 255, ${wAlpha})`;
+          ctx.lineWidth = isBattle ? 2.2 : 1.8;
+          ctx.lineCap = 'round';
+          // Bow crest
+          ctx.beginPath();
+          ctx.moveTo(-B * 0.72, -L * 0.55 + waveShift * 0.4);
+          ctx.quadraticCurveTo(0, -L * 1.14 - Math.abs(waveShift) * 0.4, B * 0.72, -L * 0.55 + waveShift * 0.4);
+          ctx.stroke();
+
+          if (isBattle || isMini) {
+            ctx.strokeStyle = `rgba(210, 242, 255, ${wAlpha * 0.62})`;
+            ctx.lineWidth = isBattle ? 1.8 : 1.3;
+            const tailLen = isBattle ? 28 + speedRatio * 18 : 14;
+            ctx.beginPath();
+            ctx.moveTo(-B * 0.85, L * 0.25);
+            ctx.quadraticCurveTo(-B * 1.25, L * 0.95, -B * 1.75 - waveShift * 0.5, L + tailLen);
+            ctx.moveTo(B * 0.85, L * 0.25);
+            ctx.quadraticCurveTo(B * 1.25, L * 0.95, B * 1.75 + waveShift * 0.5, L + tailLen);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Bowsprit spar & forward jib sails (sailships)
+        if (!P.steel && P.bowsprit > 0) {
+          ctx.strokeStyle = '#3b200e';
+          ctx.lineWidth = isBattle ? 2.8 : 2.1;
+          ctx.beginPath();
+          ctx.moveTo(0, -L * 0.84);
+          ctx.lineTo(0, -L - P.bowsprit);
+          ctx.stroke();
+          if (isBattle) {
+            ctx.strokeStyle = '#d4af5f';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(0, -L - P.bowsprit + 1);
+            ctx.lineTo(-B * 0.55, -L * 0.68);
+            ctx.moveTo(0, -L - P.bowsprit + 1);
+            ctx.lineTo(B * 0.55, -L * 0.68);
+            ctx.stroke();
+          }
+          // Triangular jib sails
+          if (P.jibs >= 1 && (isBattle || isMini)) {
+            const jibSway = Math.sin(time * 2.8 + windRel) * 1.4;
+            ctx.fillStyle = F.c1;
+            ctx.strokeStyle = 'rgba(40, 28, 16, 0.35)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -L - P.bowsprit + 1.5);
+            ctx.quadraticCurveTo(5 + jibSway, -L - P.bowsprit * 0.45, 0, -L * 0.72);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            if (P.jibs >= 2 && isBattle) {
+              ctx.beginPath();
+              ctx.moveTo(0, -L - P.bowsprit * 0.62);
+              ctx.quadraticCurveTo(6.5 + jibSway, -L * 0.88, 0, -L * 0.54);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 4. Broadside protruding cannon barrels (battle & detailed mini)
+        if (!P.steel && P.gunRows > 0 && isBattle) {
+          ctx.fillStyle = '#1f242c';
+          ctx.strokeStyle = '#c8a35a';
+          ctx.lineWidth = 0.6;
+          for (let i = 0; i < P.gunRows; i++) {
+            const t = P.gunRows === 1 ? 0 : (i / (P.gunRows - 1)) - 0.5;
+            const gy = t * L * 0.92;
+            const gw = B * (0.94 - Math.abs(t) * 0.16);
+            ctx.fillRect(-gw - 4.2, gy - 1.5, 5, 3);
+            ctx.fillRect(gw - 0.8, gy - 1.5, 5, 3);
+            ctx.strokeRect(-gw - 4.2, gy - 1.5, 5, 3);
+            ctx.strokeRect(gw - 0.8, gy - 1.5, 5, 3);
+          }
+        }
+
+        // 5. 3D-shaded Hull & Outer Gunwale Rim
+        const hGrad = ctx.createLinearGradient(-B, 0, B, 0);
+        hGrad.addColorStop(0, P.hullDark);
+        hGrad.addColorStop(0.32, P.hull);
+        hGrad.addColorStop(0.68, P.hull);
+        hGrad.addColorStop(1, P.hullDark);
+        hullPath();
+        ctx.fillStyle = hGrad;
+        ctx.fill();
+        ctx.strokeStyle = isFlagship && isMini ? '#fff1b5' : P.trim;
+        ctx.lineWidth = isBattle ? 2.1 : 1.8;
+        ctx.stroke();
+
+        // Steel ram bow accent
+        if (P.steel && typeId === 'ironclad') {
+          ctx.fillStyle = '#d4af5f';
+          ctx.beginPath();
+          ctx.moveTo(0, -L * 1.15);
+          ctx.lineTo(4.2, -L * 0.90);
+          ctx.lineTo(-4.2, -L * 0.90);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Inner Recessed Deck
+        ctx.save();
+        ctx.scale(0.76, 0.82);
+        hullPath();
+        const dGrad = ctx.createLinearGradient(-B, 0, B, 0);
+        dGrad.addColorStop(0, 'rgba(0,0,0,0.22)');
+        dGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+        dGrad.addColorStop(1, 'rgba(0,0,0,0.26)');
+        ctx.fillStyle = P.deck;
+        ctx.fill();
+        ctx.fillStyle = dGrad;
+        ctx.fill();
+        if (isBattle) {
+          ctx.strokeStyle = P.steel ? 'rgba(255,255,255,0.12)' : 'rgba(65,38,14,0.34)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          for (let px = -B * 0.65; px <= B * 0.65; px += 3.2) {
+            ctx.moveTo(px, -L * 0.82);
+            ctx.lineTo(px, L * 0.82);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Deck structures (wooden castles / cargo hatches / steel superstructure)
+        if (!P.steel) {
+          // Raised sterncastle
+          const scH = P.castle === 'royal' ? 16 : (P.castle === 'high' ? 13 : 10);
+          ctx.fillStyle = P.hullDark;
+          ctx.strokeStyle = P.trim;
+          ctx.lineWidth = isBattle ? 1.2 : 0.9;
+          ctx.beginPath();
+          ctx.roundRect(-B * 0.62, L * 0.84 - scH, B * 1.24, scH, 3);
+          ctx.fill();
+          ctx.stroke();
+          if (P.castle === 'royal' || P.castle === 'high') {
+            ctx.fillStyle = '#e6c16d';
+            ctx.fillRect(-B * 0.48, L * 0.84 - scH + 3, B * 0.96, 2);
+            // Warm glowing stern lanterns in battle
+            if (isBattle) {
+              for (const lx of [-B * 0.34, 0, B * 0.34]) {
+                ctx.fillStyle = '#ffe58f';
+                ctx.beginPath(); ctx.arc(lx, L * 0.86, 1.9, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          }
+          if (P.castle === 'cargo' && isBattle) {
+            // Merchant deck cargo hatch & crates
+            ctx.fillStyle = '#734824';
+            ctx.fillRect(-5.5, -5, 11, 10);
+            ctx.strokeStyle = '#d4af5f'; ctx.lineWidth = 0.8;
+            ctx.strokeRect(-5.5, -5, 11, 10);
+          }
+          if (P.castle === 'royal' || P.castle === 'high') {
+            // Forecastle deck
+            ctx.fillStyle = P.hull;
+            ctx.beginPath();
+            ctx.roundRect(-B * 0.46, -L * 0.72, B * 0.92, 9, 3);
+            ctx.fill();
+            if (isBattle) ctx.stroke();
+          }
+          // Ochre gunport stripe on frigate
+          if (typeId === 'frigate' && isBattle) {
+            ctx.strokeStyle = '#f2d588';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-B * 0.72, -L * 0.45); ctx.lineTo(-B * 0.72, L * 0.48);
+            ctx.moveTo(B * 0.72, -L * 0.45);  ctx.lineTo(B * 0.72, L * 0.48);
+            ctx.stroke();
+          }
+
+          // 6. Billowing Curved Sails, Yards, Emblems & Mast Tops
+          const sway = Math.sin(time * 2.6 + windRel) * (isBattle ? 1.9 : 1.0);
+          const isTwoMast = P.masts.length === 2;
+          const puffBase = isTwoMast
+            ? (isBattle ? 13.2 : (isMini ? 10.0 : 8.6))
+            : (isBattle ? 10.4 : (isMini ? 8.0 : 7.0));
+          const puff = puffBase + (moving ? 1.4 : 0);
+          for (let m = 0; m < P.masts.length; m++) {
+            const my = P.masts[m];
+            const sw = P.sailW[m] * (isMini ? 1.08 : 1.05);
+            // Mast yard shadow on deck
+            if (isBattle) {
+              ctx.fillStyle = 'rgba(0,0,0,0.28)';
+              ctx.beginPath();
+              ctx.ellipse(2.5, my + 3.5, sw * 0.48, 5.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Lush curved billowing sail canvas
+            const sGrad = ctx.createLinearGradient(-sw / 2, my - puff, sw / 2, my + 2);
+            sGrad.addColorStop(0, F.c1);
+            sGrad.addColorStop(0.55, F.c1);
+            sGrad.addColorStop(1, F.c2);
+            ctx.fillStyle = sGrad;
+            ctx.strokeStyle = faction === 'pirate' ? '#b91c1c' : 'rgba(66, 42, 18, 0.52)';
+            ctx.lineWidth = isBattle ? 1.3 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(-sw / 2, my);
+            ctx.bezierCurveTo(-sw * 0.28 + sway * 0.5, my - puff * 1.18, sw * 0.28 + sway, my - puff * 1.18, sw / 2, my);
+            ctx.quadraticCurveTo(sw * 0.04 + sway * 0.5, my - puff * 0.10, -sw / 2, my);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Faction stripe / heraldic emblem on main sail (bold & readable at all zooms)
+            if (m === Math.floor(P.masts.length / 2) || isTwoMast) {
+              const ex = sw * 0.03 + sway * 0.55;
+              const ey = my - puff * 0.56;
+              if (F.emblem === 'cross') {
+                ctx.fillStyle = F.stripe;
+                ctx.fillRect(ex - 1.5, ey - puff * 0.28, 3.0, puff * 0.56);
+                ctx.fillRect(ex - 5.5, ey - 1.4, 11.0, 2.8);
+              } else if (F.emblem === 'stripe') {
+                ctx.strokeStyle = F.stripe;
+                ctx.lineWidth = isBattle ? 2.6 : 2.1;
+                ctx.beginPath();
+                ctx.moveTo(-sw * 0.36, my - puff * 0.44);
+                ctx.quadraticCurveTo(ex, my - puff * 0.78, sw * 0.36, my - puff * 0.44);
+                ctx.stroke();
+              } else if (F.emblem === 'sun') {
+                ctx.fillStyle = F.stripe;
+                ctx.beginPath(); ctx.arc(ex, ey, isBattle ? 4.0 : 2.8, 0, Math.PI * 2); ctx.fill();
+              } else if (F.emblem === 'pirate') {
+                ctx.fillStyle = F.stripe;
+                ctx.fillRect(-sw * 0.36, ey - 1.2, sw * 0.72, 2.2);
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath(); ctx.arc(ex, ey, isBattle ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
+                if (isBattle) {
+                  ctx.strokeStyle = '#f8fafc';
+                  ctx.lineWidth = 1.2;
+                  ctx.beginPath();
+                  ctx.moveTo(ex - 4.5, ey - 2.6); ctx.lineTo(ex + 4.5, ey + 2.8);
+                  ctx.moveTo(ex + 4.5, ey - 2.6); ctx.lineTo(ex - 4.5, ey + 2.8);
+                  ctx.stroke();
+                }
+              } else {
+                ctx.fillStyle = F.stripe;
+                ctx.beginPath();
+                ctx.moveTo(ex, ey - puff * 0.28);
+                ctx.lineTo(ex + 4.5, ey);
+                ctx.lineTo(ex, ey + puff * 0.28);
+                ctx.lineTo(ex - 4.5, ey);
+                ctx.closePath();
+                ctx.fill();
+              }
+            }
+
+            // Sail vertical panel seams in battle
+            if (isBattle) {
+              ctx.strokeStyle = faction === 'pirate' ? 'rgba(255, 255, 255, 0.10)' : 'rgba(56, 36, 16, 0.18)';
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              for (let sx = -sw * 0.30; sx <= sw * 0.30; sx += sw * 0.30) {
+                ctx.moveTo(sx, my - 0.5);
+                ctx.quadraticCurveTo(sx + sway * 0.5, my - puff * 0.56, sx + sway * 0.75, my - puff * 0.82);
+              }
+              ctx.stroke();
+            }
+
+            // Wooden yard spar & crow's nest
+            ctx.strokeStyle = '#331c0d';
+            ctx.lineWidth = isBattle ? 2.8 : 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-sw / 2 - 1.5, my + 0.5);
+            ctx.lineTo(sw / 2 + 1.5, my + 0.5);
+            ctx.stroke();
+            ctx.fillStyle = '#5c3416';
+            ctx.strokeStyle = '#e5c168';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath(); ctx.arc(0, my + 0.5, isBattle ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill();
+            if (isBattle) ctx.stroke();
+          }
+
+          // Fluttering faction pennant at main mast / stern
+          const pY = P.masts.length ? P.masts[0] : -8;
+          const fl = Math.sin(time * 7) * 2.2;
+          ctx.fillStyle = F.flag;
+          ctx.beginPath();
+          ctx.moveTo(0, pY);
+          ctx.quadraticCurveTo(5.5, pY - 2.2 + fl, 11.5, pY + 1 + fl * 0.7);
+          ctx.lineTo(0, pY + 3.2);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // 7. Steel Ironclad / Dreadnought Superstructure, Smokestacks & Rotating Turrets
+          const supW = typeId === 'dreadnought' ? B * 0.66 : B * 0.62;
+          const supH = typeId === 'dreadnought' ? 30 : 26;
+          ctx.fillStyle = '#25313e';
+          ctx.strokeStyle = '#8fa4b8';
+          ctx.lineWidth = isBattle ? 1.3 : 1.0;
+          ctx.beginPath();
+          ctx.roundRect(-supW / 2, -supH * 0.45, supW, supH, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Bridge tier & rangefinder wings
+          if (typeId === 'dreadnought') {
+            ctx.fillStyle = '#3c4d5e';
+            ctx.fillRect(-supW * 0.72, -16, supW * 1.44, 6);
+            ctx.strokeRect(-supW * 0.72, -16, supW * 1.44, 6);
+          }
+
+          // Twin smokestacks with brass collars & glowing furnace vents
+          const stackYs = typeId === 'dreadnought' ? [-4, 10] : [-6, 8];
+          for (const sy of stackYs) {
+            ctx.fillStyle = '#182028';
+            ctx.strokeStyle = P.trim;
+            ctx.lineWidth = isBattle ? 1.4 : 1.0;
+            ctx.beginPath(); ctx.arc(0, sy, isBattle ? 4.4 : 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#090d12';
+            ctx.beginPath(); ctx.arc(0, sy, isBattle ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill();
+            // Animated funnel smoke puff (subtle on mini/battle)
+            if (isBattle || isMini) {
+              const sm = (time * 0.9 + (sy > 0 ? 0.5 : 0)) % 1;
+              ctx.fillStyle = `rgba(210, 220, 232, ${(1 - sm) * 0.42})`;
+              ctx.beginPath(); ctx.arc(sm * 4, sy + sm * 18, 2.8 + sm * 4.5, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+
+          // Rotating twin-barrel heavy turrets tracking aimAng
+          const relAim = aimAng !== null ? (aimAng - ang) : 0;
+          const turretYs = typeId === 'dreadnought' ? [-L * 0.62, -L * 0.36, L * 0.58] : [-L * 0.56, L * 0.52];
+          for (const ty of turretYs) {
+            ctx.save();
+            ctx.translate(0, ty);
+            ctx.rotate(relAim);
+            // Barrels
+            ctx.fillStyle = '#131a21';
+            ctx.strokeStyle = '#a9b8c7';
+            ctx.lineWidth = 0.6;
+            const bLen = typeId === 'dreadnought' ? 11.5 : 9;
+            ctx.fillRect(-2.6, -bLen - 2, 1.9, bLen);
+            ctx.fillRect(0.7, -bLen - 2, 1.9, bLen);
+            // Turret house
+            ctx.fillStyle = '#47596b';
+            ctx.strokeStyle = P.trim;
+            ctx.lineWidth = isBattle ? 1.2 : 0.9;
+            ctx.beginPath();
+            ctx.roundRect(-5, -4.6, 10, 9.2, 2.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Steel faction ensign at stern
+          const fl = Math.sin(time * 7) * 2.0;
+          ctx.fillStyle = F.flag;
+          ctx.beginPath();
+          ctx.moveTo(0, L * 0.82);
+          ctx.lineTo(9, L * 0.86 + fl * 0.6);
+          ctx.lineTo(0, L * 0.92);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 8. Damage / Fire VFX
+        if (burning > 0 || (isBattle && hpRatio < 0.45)) {
+          const flk = Math.sin(time * 18) * 2.2;
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.82)';
+          ctx.beginPath(); ctx.arc(Math.sin(time * 12) * 3, -2, 5.5 + flk * 0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+          ctx.beginPath(); ctx.arc(0, -2, 2.8 + flk * 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
       function renderWorld() {
         const vw = window.innerWidth, vh = window.innerHeight;
         wctx.fillStyle = '#061529';
@@ -1930,21 +2378,50 @@
           }
         }
 
-        // NPC Fleets (Pirates & Merchants)
+        // NPC Fleets (Pirates & Merchants — detailed ship miniatures)
+        const nowS = performance.now() * 0.001;
+        const npcScale = Math.max(0.38, Math.min(0.56, 0.34 + cam.zoom * 0.06));
         for (const npc of npcFleets) {
           const pn = worldToScreen(npc.nx, npc.ny);
-          if (pn.x < -30 || pn.x > vw + 30) continue;
+          if (pn.x < -36 || pn.x > vw + 36 || pn.y < -36 || pn.y > vh + 36) continue;
+          const isPirate = npc.kind === 'pirate';
           wctx.save();
-          wctx.translate(pn.x, pn.y);
-          wctx.fillStyle = npc.kind === 'pirate' ? '#ef4444' : '#f59e0b';
-          wctx.beginPath(); wctx.arc(0, 0, 5.5, 0, Math.PI * 2); wctx.fill();
-          wctx.strokeStyle = '#fff'; wctx.lineWidth = 1.5; wctx.stroke();
-          if (cam.zoom >= 1.45) {
-            wctx.font = 'bold 10px sans-serif'; wctx.textAlign = 'center';
-            wctx.fillStyle = npc.kind === 'pirate' ? '#fecaca' : '#fde68a';
-            wctx.fillText(npc.kind === 'pirate' ? '☠ 海盗' : '⛵ 商队', 0, -10);
-          }
+          // Subtle red / amber water aura ring for clear friend-or-foe readability
+          wctx.strokeStyle = isPirate ? 'rgba(239, 68, 68, 0.55)' : 'rgba(245, 158, 11, 0.50)';
+          wctx.fillStyle = isPirate ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.12)';
+          wctx.lineWidth = 1.4;
+          wctx.beginPath();
+          wctx.arc(pn.x, pn.y, 13 + Math.sin(nowS * 3 + npc.homeNx * 10) * 1.5, 0, Math.PI * 2);
+          wctx.fill();
+          wctx.stroke();
           wctx.restore();
+
+          drawDetailedShip(wctx, {
+            x: pn.x, y: pn.y,
+            ang: (typeof npc.heading === 'number') ? npc.heading : npc.ang,
+            typeId: isPirate ? (npc.power >= 300 ? 'frigate' : 'galleon') : 'carrack',
+            faction: npc.kind,
+            scale: npcScale,
+            detail: 'npc',
+            moving: true,
+            speedRatio: 0.65,
+            time: nowS,
+            windRel: windAngle
+          });
+
+          if (cam.zoom >= 1.35) {
+            wctx.save();
+            wctx.font = 'bold 10.5px "PingFang SC", "Noto Sans SC", sans-serif';
+            wctx.textAlign = 'center';
+            const lbl = isPirate ? '☠ 海盗' : '⛵ 商队';
+            const ly = pn.y - Math.max(18, 36 * npcScale);
+            wctx.strokeStyle = 'rgba(4, 11, 22, 0.92)';
+            wctx.lineWidth = 3;
+            wctx.strokeText(lbl, pn.x, ly);
+            wctx.fillStyle = isPirate ? '#fecaca' : '#fde68a';
+            wctx.fillText(lbl, pn.x, ly);
+            wctx.restore();
+          }
         }
 
         // All 31 Historical Ports
@@ -1979,37 +2456,75 @@
           }
         }
 
-        // Player Ship Wake Trail
-        for (const w of wakeTrail) {
-          const pw = worldToScreen(w.nx, w.ny);
-          wctx.fillStyle = `rgba(224, 247, 255, ${w.life * 0.55})`;
-          wctx.beginPath(); wctx.arc(pw.x, pw.y, 2.5 * w.life + 1, 0, Math.PI * 2); wctx.fill();
+        // Player Ship Wake Trail (tapering twin-foam wake ribbon with sparkle flecks)
+        if (wakeTrail.length > 1) {
+          wctx.save();
+          wctx.lineCap = 'round';
+          for (let i = 1; i < wakeTrail.length; i++) {
+            const w1 = wakeTrail[i - 1], w2 = wakeTrail[i];
+            if (Math.abs(w2.nx - w1.nx) > 0.5) continue; // Skip antimeridian wrap
+            const p1 = worldToScreen(w1.nx, w1.ny);
+            const p2 = worldToScreen(w2.nx, w2.ny);
+            const life = Math.min(w1.life, w2.life);
+            if (life <= 0.02) continue;
+            const dx = p2.x - p1.x, dy = p2.y - p1.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 0.4 || d > 120) continue;
+            const nx = -dy / d, ny = dx / d;
+            const spread = (1 - life) * 5.2 + 1.4;
+            wctx.strokeStyle = `rgba(224, 247, 255, ${life * 0.48})`;
+            wctx.lineWidth = Math.max(0.8, life * 2.1);
+            wctx.beginPath();
+            wctx.moveTo(p1.x + nx * spread, p1.y + ny * spread);
+            wctx.lineTo(p2.x + nx * spread, p2.y + ny * spread);
+            wctx.moveTo(p1.x - nx * spread, p1.y - ny * spread);
+            wctx.lineTo(p2.x - nx * spread, p2.y - ny * spread);
+            wctx.stroke();
+            if (i % 3 === 0) {
+              wctx.fillStyle = `rgba(255, 255, 255, ${life * 0.42})`;
+              wctx.beginPath();
+              wctx.arc((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, 0.9 + life * 0.9, 0, Math.PI * 2);
+              wctx.fill();
+            }
+          }
+          wctx.restore();
         }
 
-        // Player Flagship Icon (with gentle golden halo)
+        // Player Flagship Icon (detailed miniature with compass ring & heading pointer)
         const ps = worldToScreen(state.ship.nx, state.ship.ny);
+        const playerScale = Math.max(0.48, Math.min(0.68, 0.44 + cam.zoom * 0.08));
+        const haloR = 20 + playerScale * 10 + Math.sin(nowS * 3.6) * 2;
         wctx.save();
         wctx.translate(ps.x, ps.y);
-        wctx.strokeStyle = 'rgba(242, 213, 136, 0.72)';
-        wctx.lineWidth = 2;
-        wctx.beginPath(); wctx.arc(0, 0, 14 + Math.sin(performance.now() * 0.006) * 2.5, 0, Math.PI * 2); wctx.stroke();
-        wctx.rotate(state.ship.heading + Math.PI / 2);
-        // Sailship / Ironclad silhouette
-        const eraId = getEra().id;
-        wctx.fillStyle = '#fef9e7';
-        wctx.strokeStyle = '#14263f';
+        // Subtle brass compass ring around flagship
+        wctx.fillStyle = 'rgba(242, 213, 136, 0.08)';
+        wctx.strokeStyle = 'rgba(242, 213, 136, 0.62)';
         wctx.lineWidth = 1.6;
+        wctx.beginPath(); wctx.arc(0, 0, haloR, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
+        // Tiny forward heading pointer tick
+        wctx.rotate(state.ship.heading + Math.PI / 2);
+        wctx.fillStyle = '#fef08a';
         wctx.beginPath();
-        wctx.moveTo(0, -11);
-        wctx.lineTo(7, 5);
-        wctx.lineTo(4, 10);
-        wctx.lineTo(-4, 10);
-        wctx.lineTo(-7, 5);
+        wctx.moveTo(0, -haloR - 5);
+        wctx.lineTo(3.8, -haloR + 1.5);
+        wctx.lineTo(-3.8, -haloR + 1.5);
         wctx.closePath();
-        wctx.fill(); wctx.stroke();
-        wctx.fillStyle = eraId >= 4 ? '#38bdf8' : '#d4af5f';
-        wctx.fillRect(-6, -2, 12, 4);
+        wctx.fill();
         wctx.restore();
+
+        drawDetailedShip(wctx, {
+          x: ps.x, y: ps.y,
+          ang: state.ship.heading,
+          typeId: state.fleet[0].typeId,
+          faction: state.origin,
+          scale: playerScale,
+          detail: 'mini',
+          moving: state.ship.speed > 0.2,
+          speedRatio: Math.min(1.4, state.ship.speed / 12),
+          time: nowS,
+          windRel: windAngle - state.ship.heading,
+          isFlagship: true
+        });
 
         wctx.restore();
       }
@@ -2662,14 +3177,33 @@
       const bctx = btCanvas.getContext('2d');
       let bt = null;
 
+      function resizeBattle() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const bw = window.innerWidth, bh = window.innerHeight;
+        btCanvas.width = Math.floor(bw * dpr);
+        btCanvas.height = Math.floor(bh * dpr);
+        btCanvas.style.width = `${bw}px`;
+        btCanvas.style.height = `${bh}px`;
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (bt) {
+          bt.w = bw; bt.h = bh;
+          bt.player.x = Math.max(60, Math.min(bw - 60, bt.player.x));
+          bt.player.y = Math.max(85, Math.min(bh - 110, bt.player.y));
+          bt.enemy.x = Math.max(70, Math.min(bw - 70, bt.enemy.x));
+          bt.enemy.y = Math.max(95, Math.min(bh - 115, bt.enemy.y));
+        }
+      }
+      window.addEventListener('resize', resizeBattle);
+
       function startNavalBattle(npc) {
         currentMode = 'battle';
         document.getElementById('battleView').classList.remove('hidden');
         document.getElementById('portView').classList.add('hidden');
         const tot = getFleetTotals();
         const fs = tot.flagshipStats;
+        resizeBattle();
         const bw = window.innerWidth, bh = window.innerHeight;
-        btCanvas.width = bw; btCanvas.height = bh;
+        const cdBase = getCabinBuffs().cdBase;
 
         bt = {
           npc,
@@ -2677,10 +3211,13 @@
           ammo: 'round',
           windAng: windAngle,
           turnL: false, turnR: false, boost: false,
-          player: { x: bw * 0.28, y: bh * 0.56, ang: -0.1, speed: 95, maxSpeed: 115 * fs.speed, hp: tot.hp, maxHp: tot.maxHp, cd: 0, guns: tot.guns },
+          player: { x: bw * 0.28, y: bh * 0.56, ang: -0.1, speed: 95, maxSpeed: 115 * fs.speed, hp: tot.hp, maxHp: tot.maxHp, cd: 0, cdBase, guns: tot.guns },
           enemy: { x: bw * 0.72, y: bh * 0.44, ang: Math.PI - 0.1, speed: 82, hp: npc.power, maxHp: npc.power, cd: 1.6, burning: 0 },
           shots: [],
           fx: [],
+          wakes: [],
+          smoke: [],
+          wakeTimer: 0,
           time: 0
         };
         document.getElementById('btTitle').textContent = `舰队海战 · 对阵 ${npc.name}`;
@@ -2689,10 +3226,28 @@
         Sound.cannon();
       }
 
+      function spawnBroadsideSmoke(x, y, dir, count = 2, warm = true) {
+        for (let i = 0; i < count; i++) {
+          const spread = (Math.random() - 0.5) * 0.55;
+          const spd = 28 + Math.random() * 44;
+          bt.smoke.push({
+            x, y,
+            vx: Math.cos(dir + spread) * spd,
+            vy: Math.sin(dir + spread) * spd,
+            r: 5 + Math.random() * 5,
+            maxR: 18 + Math.random() * 14,
+            life: 0.7 + Math.random() * 0.45,
+            maxLife: 1.0,
+            warm
+          });
+        }
+      }
+
       function fireBroadside(side) {
         if (!bt || currentMode !== 'battle' || bt.player.cd > 0) return;
         const cdBase = getCabinBuffs().cdBase;
         bt.player.cd = cdBase;
+        bt.player.cdBase = cdBase;
         const p = bt.player;
         const dir = p.ang + (side === 'port' ? -Math.PI / 2 : Math.PI / 2);
         const dmgMult = bt.ammo === 'fire' ? (state.items.greekfire > 0 ? 1.55 : 1.3) : (bt.ammo === 'round' ? 1.15 : 0.88);
@@ -2700,17 +3255,19 @@
         const volley = 5;
         for (let i = 0; i < volley; i++) {
           const offset = (i - 2) * 14;
-          const ox = p.x + Math.cos(p.ang) * offset;
-          const oy = p.y + Math.sin(p.ang) * offset;
+          const ox = p.x + Math.cos(p.ang) * offset + Math.cos(dir) * 16;
+          const oy = p.y + Math.sin(p.ang) * offset + Math.sin(dir) * 16;
           bt.shots.push({
             from: 'player', ammo: bt.ammo,
             x: ox, y: oy,
             vx: Math.cos(dir + (Math.random() - 0.5) * 0.14) * 420,
             vy: Math.sin(dir + (Math.random() - 0.5) * 0.14) * 420,
             dmg: Math.round(baseDmg / volley),
-            life: 1.6
+            life: 1.6,
+            spin: Math.random() * Math.PI * 2
           });
-          bt.fx.push({ x: ox + Math.cos(dir) * 12, y: oy + Math.sin(dir) * 12, r: 10, color: '#fff3c4', life: 0.4 });
+          bt.fx.push({ x: ox + Math.cos(dir) * 6, y: oy + Math.sin(dir) * 6, r: 9, kind: 'flash', color: bt.ammo === 'fire' ? '#fdba74' : '#fff3c4', life: 0.28, maxLife: 0.28 });
+          spawnBroadsideSmoke(ox + Math.cos(dir) * 5, oy + Math.sin(dir) * 5, dir, 2, bt.ammo === 'fire');
         }
         Sound.cannon();
       }
@@ -2724,6 +3281,13 @@
         if (e.burning > 0) {
           e.burning -= dt;
           e.hp -= 12 * dt;
+          if (Math.random() < dt * 10) {
+            bt.smoke.push({
+              x: e.x + (Math.random() - 0.5) * 16, y: e.y + (Math.random() - 0.5) * 16,
+              vx: Math.cos(bt.windAng) * 22, vy: Math.sin(bt.windAng) * 22,
+              r: 4.5, maxR: 15, life: 0.65, maxLife: 0.65, warm: true
+            });
+          }
         }
 
         // Player turning & sailing
@@ -2742,16 +3306,46 @@
         e.x = Math.max(70, Math.min(bt.w - 70, e.x + Math.cos(e.ang) * e.speed * dt));
         e.y = Math.max(95, Math.min(bt.h - 115, e.y + Math.sin(e.ang) * e.speed * dt));
 
+        // Sample wake foam dots behind all active ships
+        bt.wakeTimer = (bt.wakeTimer || 0) - dt;
+        if (bt.wakeTimer <= 0) {
+          bt.wakeTimer = 0.065;
+          const addWake = (x, y, ang, w) => bt.wakes.push({ x: x - Math.cos(ang) * 18, y: y - Math.sin(ang) * 18, ang, w, life: 1.0 });
+          addWake(p.x, p.y, p.ang, 12);
+          addWake(e.x, e.y, e.ang, 11);
+          const arenaScale = Math.min(1, Math.min(bt.w, bt.h) / 620) * 0.25 + 0.75;
+          const escorts = Math.max(0, state.fleet.length - 1);
+          for (let i = 1; i <= escorts; i++) {
+            const side = i % 2 === 1 ? -1 : 1;
+            const rank = Math.ceil(i / 2);
+            const fx = p.x + Math.cos(p.ang + side * 2.1) * (72 * rank * arenaScale);
+            const fy = p.y + Math.sin(p.ang + side * 2.1) * (72 * rank * arenaScale);
+            addWake(fx, fy, p.ang, 8);
+          }
+          const ex2 = e.x + Math.cos(e.ang + 2.2) * (74 * arenaScale);
+          const ey2 = e.y + Math.sin(e.ang + 2.2) * (74 * arenaScale);
+          addWake(ex2, ey2, e.ang, 8);
+          if (bt.wakes.length > 260) bt.wakes.splice(0, bt.wakes.length - 260);
+        }
+        for (let i = bt.wakes.length - 1; i >= 0; i--) {
+          bt.wakes[i].life -= dt * 0.55;
+          if (bt.wakes[i].life <= 0) bt.wakes.splice(i, 1);
+        }
+
         if (e.cd <= 0) {
           e.cd = 2.4;
           const ang = Math.atan2(p.y - e.y, p.x - e.x);
           for (let i = -1; i <= 1; i++) {
+            const ox = e.x + Math.cos(ang) * 16 + Math.cos(e.ang) * (i * 12);
+            const oy = e.y + Math.sin(ang) * 16 + Math.sin(e.ang) * (i * 12);
             bt.shots.push({
-              from: 'enemy', ammo: 'round', x: e.x, y: e.y,
+              from: 'enemy', ammo: 'round', x: ox, y: oy,
               vx: Math.cos(ang + i * 0.14) * 290, vy: Math.sin(ang + i * 0.14) * 290,
-              dmg: Math.max(8, Math.round(e.maxHp * 0.045)), life: 2.0
+              dmg: Math.max(8, Math.round(e.maxHp * 0.045)), life: 2.0, spin: 0
             });
+            bt.fx.push({ x: ox + Math.cos(ang) * 5, y: oy + Math.sin(ang) * 5, r: 8, kind: 'flash', color: '#fed7aa', life: 0.24, maxLife: 0.24 });
           }
+          spawnBroadsideSmoke(e.x + Math.cos(ang) * 18, e.y + Math.sin(ang) * 18, ang, 4, false);
           Sound.cannon();
         }
 
@@ -2759,26 +3353,45 @@
         for (let i = bt.shots.length - 1; i >= 0; i--) {
           const s = bt.shots[i];
           s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+          s.spin = (s.spin || 0) + dt * 15;
+          if (s.ammo === 'fire' && Math.random() < dt * 28) {
+            bt.smoke.push({ x: s.x, y: s.y, vx: Math.cos(bt.windAng) * 10, vy: Math.sin(bt.windAng) * 10, r: 3, maxR: 9, life: 0.32, maxLife: 0.32, warm: true });
+          }
           if (s.life <= 0) {
-            bt.fx.push({ x: s.x, y: s.y, r: 9, color: '#cfefff', life: 0.35 });
+            bt.fx.push({ x: s.x, y: s.y, r: 7, kind: 'splash', color: '#cfefff', life: 0.42, maxLife: 0.42 });
             bt.shots.splice(i, 1);
             continue;
           }
-          if (s.from === 'player' && Math.hypot(s.x - e.x, s.y - e.y) < 34) {
+          if (s.from === 'player' && Math.hypot(s.x - e.x, s.y - e.y) < 36) {
             e.hp -= s.dmg;
             if (s.ammo === 'chain') e.speed = Math.max(38, e.speed - 12);
             if (s.ammo === 'fire') e.burning = 3.5;
-            bt.fx.push({ x: s.x, y: s.y, r: 12, color: s.ammo === 'fire' ? '#fb923c' : '#fde047', life: 0.45 });
+            bt.fx.push({ x: s.x, y: s.y, r: 12, kind: 'hit', color: s.ammo === 'fire' ? '#fb923c' : '#fde047', life: 0.48, maxLife: 0.48 });
+            spawnBroadsideSmoke(s.x, s.y, Math.atan2(-s.vy, -s.vx), 3, true);
             bt.shots.splice(i, 1);
-          } else if (s.from === 'enemy' && Math.hypot(s.x - p.x, s.y - p.y) < 32) {
+          } else if (s.from === 'enemy' && Math.hypot(s.x - p.x, s.y - p.y) < 34) {
             p.hp = Math.max(0, p.hp - s.dmg);
-            bt.fx.push({ x: s.x, y: s.y, r: 11, color: '#f87171', life: 0.42 });
+            bt.fx.push({ x: s.x, y: s.y, r: 11, kind: 'hit', color: '#f87171', life: 0.45, maxLife: 0.45 });
+            spawnBroadsideSmoke(s.x, s.y, Math.atan2(-s.vy, -s.vx), 2, true);
             bt.shots.splice(i, 1);
           }
         }
 
+        // Update billowing gunpowder smoke
+        for (let i = bt.smoke.length - 1; i >= 0; i--) {
+          const sm = bt.smoke[i];
+          sm.x += (sm.vx + Math.cos(bt.windAng) * 14) * dt;
+          sm.y += (sm.vy + Math.sin(bt.windAng) * 14) * dt;
+          sm.vx *= Math.pow(0.18, dt);
+          sm.vy *= Math.pow(0.18, dt);
+          sm.r = Math.min(sm.maxR, sm.r + 18 * dt);
+          sm.life -= dt;
+          if (sm.life <= 0) bt.smoke.splice(i, 1);
+        }
+
         for (let i = bt.fx.length - 1; i >= 0; i--) {
-          bt.fx[i].life -= dt; bt.fx[i].r += 16 * dt;
+          bt.fx[i].life -= dt;
+          bt.fx[i].r += (bt.fx[i].kind === 'splash' ? 28 : 22) * dt;
           if (bt.fx[i].life <= 0) bt.fx.splice(i, 1);
         }
 
@@ -2795,83 +3408,284 @@
       function renderBattle() {
         if (!bt || currentMode !== 'battle') return;
         const { w, h } = bt;
-        // Shimmering ocean arena
-        const g = bctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#07223d'); g.addColorStop(0.5, '#0b3a63'); g.addColorStop(1, '#061a30');
-        bctx.fillStyle = g; bctx.fillRect(0, 0, w, h);
+        const arenaScale = Math.min(1, Math.min(w, h) / 620) * 0.25 + 0.75;
 
-        bctx.strokeStyle = 'rgba(186, 230, 253, 0.14)';
-        bctx.lineWidth = 2;
-        const off = (bt.time * 28) % 60;
-        for (let y = off - 60; y < h + 60; y += 60) {
+        // Shimmering deep-ocean tactical arena with sunlight radial glow
+        const g = bctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#051c33');
+        g.addColorStop(0.45, '#0b3e6a');
+        g.addColorStop(0.75, '#083055');
+        g.addColorStop(1, '#041628');
+        bctx.fillStyle = g;
+        bctx.fillRect(0, 0, w, h);
+
+        const sunG = bctx.createRadialGradient(w * 0.24, h * 0.16, 20, w * 0.28, h * 0.25, Math.max(w, h) * 0.72);
+        sunG.addColorStop(0, 'rgba(125, 211, 252, 0.18)');
+        sunG.addColorStop(0.45, 'rgba(56, 189, 248, 0.06)');
+        sunG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bctx.fillStyle = sunG;
+        bctx.fillRect(0, 0, w, h);
+
+        // Layered drifting wave swells
+        bctx.lineCap = 'round';
+        const off1 = (bt.time * 26) % 58;
+        for (let y = off1 - 58; y < h + 58; y += 58) {
+          bctx.strokeStyle = 'rgba(186, 230, 253, 0.13)';
+          bctx.lineWidth = 2.0;
           bctx.beginPath();
-          for (let x = 0; x <= w; x += 50) bctx.lineTo(x, y + Math.sin(x * 0.02 + bt.time * 1.4) * 6);
+          for (let x = 0; x <= w; x += 42) {
+            const wy = y + Math.sin(x * 0.018 + bt.time * 1.45 + y * 0.01) * 6.5;
+            if (x === 0) bctx.moveTo(x, wy); else bctx.lineTo(x, wy);
+          }
           bctx.stroke();
         }
-
-        const drawShip = (s, color, isPlayer) => {
-          bctx.save();
-          bctx.translate(s.x, s.y);
-          bctx.rotate(s.ang + Math.PI / 2);
-          // Broadside firing range arcs for player
-          if (isPlayer) {
-            bctx.fillStyle = 'rgba(242, 213, 136, 0.05)';
-            bctx.strokeStyle = 'rgba(242, 213, 136, 0.22)';
-            bctx.lineWidth = 1;
-            bctx.beginPath(); bctx.moveTo(0, 0); bctx.arc(0, 0, 230, -0.35, 0.35); bctx.closePath(); bctx.fill(); bctx.stroke();
-            bctx.beginPath(); bctx.moveTo(0, 0); bctx.arc(0, 0, 230, Math.PI - 0.35, Math.PI + 0.35); bctx.closePath(); bctx.fill(); bctx.stroke();
-          }
-          // Hull
-          bctx.fillStyle = '#4f331d';
-          bctx.strokeStyle = '#d4af5f';
-          bctx.lineWidth = 2;
+        const off2 = (bt.time * 15) % 92;
+        for (let y = off2 - 92; y < h + 92; y += 92) {
+          bctx.strokeStyle = 'rgba(224, 247, 255, 0.08)';
+          bctx.lineWidth = 1.4;
           bctx.beginPath();
-          bctx.moveTo(0, -34); bctx.quadraticCurveTo(16, -6, 13, 28); bctx.lineTo(-13, 28); bctx.quadraticCurveTo(-16, -6, 0, -34);
-          bctx.closePath(); bctx.fill(); bctx.stroke();
-          // Billowing sails
-          bctx.fillStyle = color;
-          bctx.fillRect(-21, -12, 42, 9);
-          bctx.fillRect(-17, 6, 34, 8);
-          bctx.restore();
-        };
+          for (let x = 0; x <= w; x += 48) {
+            const wy = y + Math.cos(x * 0.012 - bt.time * 0.95) * 9;
+            if (x === 0) bctx.moveTo(x, wy); else bctx.lineTo(x, wy);
+          }
+          bctx.stroke();
+        }
+        // Subtle moving sun-glint foam flecks
+        bctx.fillStyle = 'rgba(235, 250, 255, 0.22)';
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 197.3 + bt.time * 16) % (w + 40)) - 20;
+          const sy = ((i * 113.7 + Math.sin(bt.time * 1.3 + i) * 14) % (h + 40)) - 20;
+          const len = 5 + Math.sin(bt.time * 3 + i * 1.7) * 3;
+          if (len > 3) bctx.fillRect(sx, sy, len, 1.4);
+        }
 
-        drawShip(bt.player, '#faf3e0', true);
-        // Draw player's real escort fleet ships in formation!
+        // Persistent ship foam wakes rendered underneath hulls (smooth feathered ribbons)
+        for (const wk of bt.wakes) {
+          const alpha = wk.life * 0.24;
+          const nx = -Math.sin(wk.ang), ny = Math.cos(wk.ang);
+          const spread = (1 - wk.life) * wk.w * 1.25 + wk.w * 0.45;
+          const rx = 9.5 + (1 - wk.life) * 5.0;
+          const ry = 1.9 + (1 - wk.life) * 3.0;
+          bctx.fillStyle = `rgba(220, 245, 255, ${alpha})`;
+          for (const side of [-1, 1]) {
+            bctx.save();
+            bctx.translate(wk.x + nx * spread * side, wk.y + ny * spread * side);
+            bctx.rotate(wk.ang);
+            bctx.beginPath();
+            bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+            bctx.fill();
+            bctx.restore();
+          }
+        }
+
+        // Refined brass broadside firing range arcs + reload sweep indicator on player flagship
+        const p = bt.player, e = bt.enemy;
+        const arcR = 230 * arenaScale;
+        bctx.save();
+        bctx.translate(p.x, p.y);
+        bctx.rotate(p.ang + Math.PI / 2);
+        const readyRatio = p.cdBase > 0 ? Math.max(0, Math.min(1, 1 - p.cd / p.cdBase)) : 1;
+        for (const center of [0, Math.PI]) {
+          const aGrad = bctx.createRadialGradient(0, 0, 26, 0, 0, arcR);
+          aGrad.addColorStop(0, readyRatio >= 1 ? 'rgba(242, 213, 136, 0.14)' : 'rgba(148, 163, 184, 0.08)');
+          aGrad.addColorStop(1, 'rgba(242, 213, 136, 0.01)');
+          bctx.fillStyle = aGrad;
+          bctx.beginPath();
+          bctx.moveTo(0, 0);
+          bctx.arc(0, 0, arcR, center - 0.35, center + 0.35);
+          bctx.closePath();
+          bctx.fill();
+
+          bctx.strokeStyle = readyRatio >= 1 ? 'rgba(242, 213, 136, 0.34)' : 'rgba(203, 213, 225, 0.18)';
+          bctx.lineWidth = 1.1;
+          bctx.setLineDash([6, 5]);
+          bctx.beginPath();
+          bctx.arc(0, 0, arcR, center - 0.35, center + 0.35);
+          bctx.stroke();
+          bctx.setLineDash([]);
+        }
+        // Subtle radial reload sweep ring around flagship
+        if (readyRatio < 1) {
+          bctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+          bctx.lineWidth = 2.6;
+          bctx.beginPath();
+          bctx.arc(0, 0, 46 * arenaScale, -Math.PI / 2, -Math.PI / 2 + readyRatio * Math.PI * 2);
+          bctx.stroke();
+        }
+        bctx.restore();
+
+        // Player real escort fleet ships in formation
+        const aimPlayer = Math.atan2(e.y - p.y, e.x - p.x);
+        const aimEnemy = Math.atan2(p.y - e.y, p.x - e.x);
         const escorts = Math.max(0, state.fleet.length - 1);
         for (let i = 1; i <= escorts; i++) {
           const side = i % 2 === 1 ? -1 : 1;
           const rank = Math.ceil(i / 2);
-          const fx = bt.player.x + Math.cos(bt.player.ang + side * 2.1) * (66 * rank);
-          const fy = bt.player.y + Math.sin(bt.player.ang + side * 2.1) * (66 * rank);
-          drawShip({ x: fx, y: fy, ang: bt.player.ang }, '#e8f5ff', false);
+          const fx = p.x + Math.cos(p.ang + side * 2.1) * (72 * rank * arenaScale);
+          const fy = p.y + Math.sin(p.ang + side * 2.1) * (72 * rank * arenaScale);
+          drawDetailedShip(bctx, {
+            x: fx, y: fy, ang: p.ang,
+            typeId: state.fleet[i].typeId,
+            faction: state.origin,
+            scale: 0.86 * arenaScale,
+            detail: 'battle',
+            moving: true,
+            speedRatio: 0.9,
+            time: bt.time + i * 0.7,
+            windRel: bt.windAng - p.ang,
+            aimAng: aimPlayer,
+            hpRatio: p.hp / p.maxHp
+          });
         }
 
-        drawShip(bt.enemy, bt.npc.kind === 'pirate' ? '#3a1a1d' : '#f59e0b', false);
+        // Player flagship
+        drawDetailedShip(bctx, {
+          x: p.x, y: p.y, ang: p.ang,
+          typeId: state.fleet[0].typeId,
+          faction: state.origin,
+          scale: 1.18 * arenaScale,
+          detail: 'battle',
+          moving: true,
+          speedRatio: (bt.boost || keysDown['ArrowUp'] || keysDown['w'] || keysDown['W']) ? 1.3 : 0.85,
+          time: bt.time,
+          windRel: bt.windAng - p.ang,
+          aimAng: aimPlayer,
+          hpRatio: p.hp / p.maxHp,
+          isFlagship: true
+        });
+
         // Enemy escort silhouette
-        const ex2 = bt.enemy.x + Math.cos(bt.enemy.ang + 2.2) * 68;
-        const ey2 = bt.enemy.y + Math.sin(bt.enemy.ang + 2.2) * 68;
-        drawShip({ x: ex2, y: ey2, ang: bt.enemy.ang }, bt.npc.kind === 'pirate' ? '#5c262b' : '#fbbf24', false);
+        const isPirate = bt.npc.kind === 'pirate';
+        const enemyFlagType = isPirate ? (bt.npc.power >= 300 ? 'frigate' : 'galleon') : 'carrack';
+        const ex2 = e.x + Math.cos(e.ang + 2.2) * (74 * arenaScale);
+        const ey2 = e.y + Math.sin(e.ang + 2.2) * (74 * arenaScale);
+        drawDetailedShip(bctx, {
+          x: ex2, y: ey2, ang: e.ang,
+          typeId: isPirate ? 'caravel' : 'carrack',
+          faction: bt.npc.kind,
+          scale: 0.82 * arenaScale,
+          detail: 'battle',
+          moving: true,
+          speedRatio: 0.85,
+          time: bt.time + 1.3,
+          windRel: bt.windAng - e.ang,
+          aimAng: aimEnemy,
+          hpRatio: e.hp / e.maxHp
+        });
+
+        // Enemy flagship
+        drawDetailedShip(bctx, {
+          x: e.x, y: e.y, ang: e.ang,
+          typeId: enemyFlagType,
+          faction: bt.npc.kind,
+          scale: 1.10 * arenaScale,
+          detail: 'battle',
+          moving: true,
+          speedRatio: 0.9,
+          time: bt.time + 0.4,
+          windRel: bt.windAng - e.ang,
+          aimAng: aimEnemy,
+          hpRatio: e.hp / e.maxHp,
+          burning: e.burning
+        });
 
         // Tactical Wind Direction Arrow in top-right arena corner
         bctx.save();
         bctx.translate(w - 58, 96);
-        bctx.fillStyle = 'rgba(8,19,35,0.72)';
-        bctx.strokeStyle = 'rgba(212,175,95,0.5)';
-        bctx.lineWidth = 1.5;
+        bctx.fillStyle = 'rgba(8,19,35,0.76)';
+        bctx.strokeStyle = 'rgba(212,175,95,0.58)';
+        bctx.lineWidth = 1.6;
         bctx.beginPath(); bctx.arc(0, 0, 26, 0, Math.PI * 2); bctx.fill(); bctx.stroke();
+        // Tiny compass cardinal ticks
+        bctx.strokeStyle = 'rgba(212,175,95,0.45)';
+        bctx.lineWidth = 1;
+        for (let t = 0; t < 4; t++) {
+          const ta = t * Math.PI / 2;
+          bctx.beginPath();
+          bctx.moveTo(Math.cos(ta) * 20, Math.sin(ta) * 20);
+          bctx.lineTo(Math.cos(ta) * 24, Math.sin(ta) * 24);
+          bctx.stroke();
+        }
         bctx.rotate(bt.windAng + Math.PI / 2);
         bctx.fillStyle = '#57c1e8';
         bctx.beginPath(); bctx.moveTo(0, -16); bctx.lineTo(6, 4); bctx.lineTo(0, 0); bctx.lineTo(-6, 4); bctx.closePath(); bctx.fill();
         bctx.restore();
 
+        // Upgraded Cannonballs (round / spinning chain / Greek fire)
         for (const s of bt.shots) {
-          bctx.fillStyle = s.ammo === 'fire' ? '#fb923c' : (s.from === 'player' ? '#fde047' : '#fb7185');
-          bctx.beginPath(); bctx.arc(s.x, s.y, s.ammo === 'fire' ? 5.5 : 4, 0, Math.PI * 2); bctx.fill();
+          const ang = Math.atan2(s.vy, s.vx);
+          if (s.ammo === 'chain') {
+            const ox = Math.cos(s.spin) * 5.5, oy = Math.sin(s.spin) * 5.5;
+            bctx.strokeStyle = '#cbd5e1';
+            bctx.lineWidth = 1.8;
+            bctx.beginPath();
+            bctx.moveTo(s.x - ox, s.y - oy);
+            bctx.lineTo(s.x + ox, s.y + oy);
+            bctx.stroke();
+            bctx.fillStyle = '#e2e8f0';
+            bctx.beginPath(); bctx.arc(s.x - ox, s.y - oy, 3.1, 0, Math.PI * 2); bctx.fill();
+            bctx.beginPath(); bctx.arc(s.x + ox, s.y + oy, 3.1, 0, Math.PI * 2); bctx.fill();
+          } else if (s.ammo === 'fire') {
+            bctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
+            bctx.beginPath(); bctx.arc(s.x, s.y, 10.5, 0, Math.PI * 2); bctx.fill();
+            bctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+            bctx.lineWidth = 3.2;
+            bctx.beginPath();
+            bctx.moveTo(s.x, s.y);
+            bctx.lineTo(s.x - Math.cos(ang) * 18, s.y - Math.sin(ang) * 18);
+            bctx.stroke();
+            bctx.fillStyle = '#fb923c';
+            bctx.beginPath(); bctx.arc(s.x, s.y, 5.5, 0, Math.PI * 2); bctx.fill();
+            bctx.fillStyle = '#fef08a';
+            bctx.beginPath(); bctx.arc(s.x, s.y, 2.7, 0, Math.PI * 2); bctx.fill();
+          } else {
+            bctx.strokeStyle = s.from === 'player' ? 'rgba(254, 240, 138, 0.55)' : 'rgba(251, 113, 133, 0.5)';
+            bctx.lineWidth = 2.4;
+            bctx.beginPath();
+            bctx.moveTo(s.x, s.y);
+            bctx.lineTo(s.x - Math.cos(ang) * 14, s.y - Math.sin(ang) * 14);
+            bctx.stroke();
+            bctx.fillStyle = '#1e293b';
+            bctx.beginPath(); bctx.arc(s.x, s.y, 4.3, 0, Math.PI * 2); bctx.fill();
+            bctx.fillStyle = s.from === 'player' ? '#fde047' : '#fb7185';
+            bctx.beginPath(); bctx.arc(s.x - 0.8, s.y - 0.8, 2.3, 0, Math.PI * 2); bctx.fill();
+          }
         }
+
+        // Billowing Gunpowder Smoke Puffs (soft volumetric radial fade)
+        for (const sm of bt.smoke) {
+          const a = Math.max(0, (sm.life / sm.maxLife) * 0.48);
+          const sg = bctx.createRadialGradient(sm.x, sm.y, sm.r * 0.12, sm.x, sm.y, sm.r);
+          if (sm.warm) {
+            sg.addColorStop(0, `rgba(232, 210, 186, ${a})`);
+            sg.addColorStop(0.55, `rgba(186, 174, 162, ${a * 0.52})`);
+            sg.addColorStop(1, 'rgba(148, 138, 128, 0)');
+          } else {
+            sg.addColorStop(0, `rgba(236, 242, 248, ${a})`);
+            sg.addColorStop(0.55, `rgba(203, 213, 225, ${a * 0.48})`);
+            sg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+          }
+          bctx.fillStyle = sg;
+          bctx.beginPath(); bctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); bctx.fill();
+        }
+
+        // Hit Bursts, Muzzle Flashes & Water Splash Rings
         for (const f of bt.fx) {
-          bctx.globalAlpha = Math.max(0, f.life * 2);
-          bctx.fillStyle = f.color;
-          bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); bctx.fill();
+          const ratio = Math.max(0, f.life / (f.maxLife || 0.45));
+          bctx.globalAlpha = ratio;
+          if (f.kind === 'splash') {
+            bctx.strokeStyle = f.color;
+            bctx.lineWidth = 2.0;
+            bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); bctx.stroke();
+            bctx.globalAlpha = ratio * 0.5;
+            bctx.beginPath(); bctx.arc(f.x, f.y, f.r * 0.55, 0, Math.PI * 2); bctx.stroke();
+          } else {
+            bctx.fillStyle = f.color;
+            bctx.beginPath(); bctx.arc(f.x, f.y, f.r * 0.72, 0, Math.PI * 2); bctx.fill();
+            bctx.strokeStyle = '#fff9db';
+            bctx.lineWidth = 1.6;
+            bctx.beginPath(); bctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); bctx.stroke();
+          }
         }
         bctx.globalAlpha = 1;
       }
